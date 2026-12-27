@@ -307,6 +307,8 @@ js/client/          rendering, input, sound and lofi music synthesis, UI screens
 js/net/             solo / host / guest links, and cloud mode (sign-in and saves in the player's account)
 assets/             PNG sprite sheets exported from the art code (for viewing/reuse)
 tools/              developer tools (headless-Chrome tests, art export)
+tests/              the automated tests (see Tests below); package.json only installs their tools
+.github/workflows/  the build pipeline on GitHub: builds the game and the online version, then runs the tests
 ```
 
 The host's browser runs the authoritative world simulation; the Python server (or, online, the Cloudflare Worker) only
@@ -316,6 +318,49 @@ relays messages, so solo and co-op, offline and online, use exactly the same gam
 `js/art/birds.js`, nest site, materials, habitat needs, three clues and facts), its males and females in
 `js/data/sexes.js` (how they differ, the female's colours, who incubates and feeds, who sings) and a song pattern in
 `js/client/audio.js`.
+
+## Tests
+
+The automated tests check that nothing breaks: the game rules, whole games, old saves, the real game in a
+browser, the LAN server and the online version. They need Node.js 22 or newer.
+
+```
+npm install                   # once: the test tools
+npm install --prefix cloud    # once, for the online version's tests
+npm test                      # everything (about a minute)
+npm run test:quick            # only the game rules and saves, no browser (about 15 s)
+npm run test:browser          # the real game in a headless browser
+npm run test:servers          # server.py and the online version
+```
+
+- **`tests/quick`** (no browser): the game data (every bird with its male and female, items, recipes, plants,
+  villagers and their routes, quests, festivals, and that the pixel font can draw every text), the project
+  (index.html loads every script, `dist/nested.html` is up to date, no secrets in the code), the rules (gathering,
+  the shop, crafting, planting, nests, the tutorial, sightings, co-op, saving), whole games played by a bot (the
+  tutorial and a first brood, a year, two players), every species nesting, saves from earlier versions, and
+  thousands of random and broken messages — a guest must never be able to break the host.
+- **`tests/browser`** (Firefox or Chrome): the game from `index.html` and `dist/nested.html` through the menus
+  with mouse and keyboard, every screen and journal page, the birds (looks, males and females at the nest, songs),
+  every sound and piece of music, every sprite, old saves continued, and a "monkey" pressing random keys.
+- **`tests/servers`**: `server.py` (its files, privacy, the co-op relay, two browsers playing together) and the online
+  version run locally with `wrangler dev` — no Cloudflare account or Google needed: accounts, cloud saves, a second
+  device, sessions, who may sign in, co-op, and the whole flow in browsers.
+
+Tests that need a browser, Python or wrangler are skipped when those are missing, and say so. `BROWSER=chrome`
+(or `firefox`) chooses a browser, `BROWSER_PATH=...` points at one. A failing browser test leaves a screenshot in
+`.devtmp/test-output/`. The random tests print their seed when they fail: repeat a run with `FUZZ_SEED=...` or
+`MONKEY_SEED=...`.
+
+- **After changing the game**, run `python3 build.py`: a test checks that `dist/nested.html` is up to date.
+- **Old saves:** `tests/fixtures` holds valleys saved by earlier versions of the game, from the first one on, and the
+  tests make sure they still load, keep everything and play on. When a version changes how saves are written,
+  commit it and add a save of it: `node tests/make-fixture.mjs --rich --days 14` (a skipped test reminds you).
+- **On GitHub**, the build pipeline (`.github/workflows/ci.yml`) runs on every push, to any branch. It builds the
+  game (`dist/nested.html`, and fails if the committed copy is not the build of the code) and the online version
+  (bundled by wrangler, nothing is deployed), keeps both as downloads on the run's page for 30 days, then runs all
+  tests in Firefox and the browser tests in Chrome. A failed browser test's screenshots are kept with the run.
+  That is free: public repositories have unlimited minutes, private ones 2,000 a month (a run uses about six), and
+  without a payment method GitHub only stops the runs, it never charges.
 
 **Developer tools** (optional, need Google Chrome and `pip install websockets`):
 `python3 tools/playtest.py` runs a scripted playthrough with screenshots,

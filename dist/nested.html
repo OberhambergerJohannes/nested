@@ -96,6 +96,22 @@ function b64decode(str) {
   return u8;
 }
 
+// A data table's own entry (never something every object has, like "constructor" or "__proto__")
+function hasKey(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
+// Messages come from other players' browsers: keep plain values only (and a look made of plain values), so no
+// field can be an object that throws when the code turns it into a number or a string, like {"toString": null}
+function plainMsg(m) {
+  const out = {};
+  for (const k of Object.keys(m)) {
+    if (k === '__proto__') continue;
+    const v = m[k];
+    if (v === null || typeof v !== 'object') out[k] = v;
+    else if (k === 'look' && !Array.isArray(v)) out.look = plainMsg(v);
+  }
+  return out;
+}
+
 function makeToken() {
   const chars = 'abcdefghijkmnopqrstuvwxyz23456789';
   let s = '';
@@ -5133,6 +5149,7 @@ class World {
 
   // ---------------------------------------------------------------- players
   join(pid, hello) {
+    hello = plainMsg(hello && typeof hello === 'object' ? hello : {});
     let token = String(hello.token || makeToken()).slice(0, 40);
     // the same browser in two tabs: give the second tab its own identity
     for (let n = 2; Array.from(this.players.values()).some((q) => q.token === token); n++) token = String(hello.token).slice(0, 36) + '~' + n;
@@ -5331,6 +5348,7 @@ class World {
   handle(pid, msg) {
     const p = this.players.get(pid);
     if (!p || !msg || typeof msg !== 'object') return;
+    msg = plainMsg(msg);
     try {
       if (msg.t === 'pos') this.onPos(p, msg);
       else if (msg.t === 'act') this.onAct(p, msg);
@@ -5566,7 +5584,7 @@ class World {
   }
 
   actNest(p, m) {
-    const sp = SPECIES_BY_ID[m.sp];
+    const sp = hasKey(SPECIES_BY_ID, m.sp) ? SPECIES_BY_ID[m.sp] : null;
     if (!sp || sp.site === 'parasite') return;
     if (!knownSpecies(this, sp.id)) return this.fail(p, 'You haven\'t learned this nest yet — find more clues!');
     let host = null, cx, cy, slot = 0;
@@ -5674,7 +5692,7 @@ class World {
     this.flush();
   }
   _nearNpc(p, id) {
-    if (!NPCS[id]) return false;
+    if (!hasKey(NPCS, id)) return false;
     const n = npcPos(id, this.clockMin());
     return !n.away && dist2(p.x, p.y, n.x * TS, n.y * TS) <= 80 * 80;
   }
@@ -5712,7 +5730,7 @@ class World {
   }
 
   actObserve(p, m) {
-    const sp = SPECIES_BY_ID[m.sp];
+    const sp = hasKey(SPECIES_BY_ID, m.sp) ? SPECIES_BY_ID[m.sp] : null;
     if (!sp) return;
     const visiting = this.visitors.some((v) => v.sp === sp.id);
     if (!visiting && !sp.ambient && !sp.rare) return;
@@ -5769,7 +5787,7 @@ class World {
   }
   // Common birds are watched without telling the host, unless you can see what sex they are
   actSexSeen(p, m) {
-    const sp = SPECIES_BY_ID[m.sp];
+    const sp = hasKey(SPECIES_BY_ID, m.sp) ? SPECIES_BY_ID[m.sp] : null;
     if (sp && sp.ambient) this._recordSex(p, sp, m.sx);
   }
 
@@ -12506,7 +12524,8 @@ const Input = {
   actDown: new Set(),     // actions held (keyboard + pad + touch)
   pressed: new Set(),     // actions pressed this frame
   mouse: { x: -1, y: -1, down: false, clicked: false, rclicked: false, wheel: 0, moved: false, inside: false },
-  text: { on: false, buf: '', back: 0, enter: false, esc: false },
+  // typed text of this frame, in order: Backspace is kept in it as '\b', so a quick correction stays right
+  text: { on: false, buf: '', enter: false, esc: false },
   lastDevice: 'kb',
   touchMode: false,
   stick: { active: false, id: -1, cx: 0, cy: 0, x: 0, y: 0 },
@@ -12537,7 +12556,7 @@ const Input = {
     if (this.text.on && isDown) {
       if (e.key === 'Enter') this.text.enter = true;
       else if (e.key === 'Escape') this.text.esc = true;
-      else if (e.key === 'Backspace') this.text.back++;
+      else if (e.key === 'Backspace') this.text.buf += '\b';
       else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) this.text.buf += e.key;
       if (e.target !== this.hiddenInput) e.preventDefault();
       return;
@@ -12633,7 +12652,7 @@ const Input = {
     this.mouse.rclicked = false;
     this.mouse.wheel = 0;
     this.mouse.moved = false;
-    this.text.buf = ''; this.text.back = 0; this.text.enter = false; this.text.esc = false;
+    this.text.buf = ''; this.text.enter = false; this.text.esc = false;
     if (this._liftTouch) { this._liftTouch = false; this.mouse.x = -100; this.mouse.y = -100; }
   },
 
@@ -12668,13 +12687,21 @@ const Input = {
         inp.autocomplete = 'off';
         inp.style.cssText = 'position:fixed;left:-1000px;top:0;opacity:0;';
         inp.addEventListener('input', () => { this.text.buf += inp.value; inp.value = ''; });
-        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.text.enter = true; if (e.key === 'Backspace') this.text.back++; });
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.text.enter = true; if (e.key === 'Backspace') this.text.buf += '\b'; });
         document.body.appendChild(inp);
         this.hiddenInput = inp;
       }
       this.hiddenInput.value = '';
       this.hiddenInput.focus();
     }
+  },
+  // this frame's typing applied to a text, keystroke by keystroke
+  typeInto(v, maxLen) {
+    for (const ch of this.text.buf) {
+      if (ch === '\b') v = v.slice(0, -1);
+      else if (v.length < maxLen) v += ch;
+    }
+    return v;
   },
   stopText() {
     this.text.on = false;
@@ -16229,9 +16256,7 @@ class UI {
     if (st.focused && !active) this.focusRing(x, y, w, 14);
     if (st.clicked && !active) { this.editing = id; Input.startText(value); return value; }
     if (active) {
-      let v = value;
-      if (Input.text.buf) v = (v + Input.text.buf).slice(0, maxLen || 20);
-      for (let i = 0; i < Input.text.back; i++) v = v.slice(0, -1);
+      const v = Input.typeInto(value, maxLen || 20);
       if (Input.text.enter || Input.text.esc) { this.editing = null; Input.stopText(); }
       return v;
     }
@@ -19709,8 +19734,7 @@ class Game {
     // ---- chat
     const multi = S.players.size > 1 || (this.link && this.link.isNet);
     if (this.chatOpen) {
-      this.chatText = (this.chatText + Input.text.buf).slice(0, 100);
-      for (let i = 0; i < Input.text.back; i++) this.chatText = this.chatText.slice(0, -1);
+      this.chatText = Input.typeInto(this.chatText, 100);
       if (Input.text.enter) { if (this.chatText.trim()) this.send({ t: 'act', a: 'chat', text: this.chatText }); this.chatOpen = false; this.chatText = ''; Input.stopText(); }
       if (Input.text.esc) { this.chatOpen = false; this.chatText = ''; Input.stopText(); }
     } else if (free) {

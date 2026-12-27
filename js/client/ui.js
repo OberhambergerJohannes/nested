@@ -286,9 +286,7 @@ class UI {
     if (st.focused && !active) this.focusRing(x, y, w, 14);
     if (st.clicked && !active) { this.editing = id; Input.startText(value); return value; }
     if (active) {
-      let v = value;
-      if (Input.text.buf) v = (v + Input.text.buf).slice(0, maxLen || 20);
-      for (let i = 0; i < Input.text.back; i++) v = v.slice(0, -1);
+      const v = Input.typeInto(value, maxLen || 20);
       if (Input.text.enter || Input.text.esc) { this.editing = null; Input.stopText(); }
       return v;
     }

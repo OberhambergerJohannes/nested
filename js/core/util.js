@@ -75,6 +75,22 @@ function b64decode(str) {
   return u8;
 }
 
+// A data table's own entry (never something every object has, like "constructor" or "__proto__")
+function hasKey(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
+// Messages come from other players' browsers: keep plain values only (and a look made of plain values), so no
+// field can be an object that throws when the code turns it into a number or a string, like {"toString": null}
+function plainMsg(m) {
+  const out = {};
+  for (const k of Object.keys(m)) {
+    if (k === '__proto__') continue;
+    const v = m[k];
+    if (v === null || typeof v !== 'object') out[k] = v;
+    else if (k === 'look' && !Array.isArray(v)) out.look = plainMsg(v);
+  }
+  return out;
+}
+
 function makeToken() {
   const chars = 'abcdefghijkmnopqrstuvwxyz23456789';
   let s = '';

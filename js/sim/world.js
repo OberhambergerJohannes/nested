@@ -224,6 +224,7 @@ class World {
 
   // ---------------------------------------------------------------- players
   join(pid, hello) {
+    hello = plainMsg(hello && typeof hello === 'object' ? hello : {});
     let token = String(hello.token || makeToken()).slice(0, 40);
     // the same browser in two tabs: give the second tab its own identity
     for (let n = 2; Array.from(this.players.values()).some((q) => q.token === token); n++) token = String(hello.token).slice(0, 36) + '~' + n;
@@ -422,6 +423,7 @@ class World {
   handle(pid, msg) {
     const p = this.players.get(pid);
     if (!p || !msg || typeof msg !== 'object') return;
+    msg = plainMsg(msg);
     try {
       if (msg.t === 'pos') this.onPos(p, msg);
       else if (msg.t === 'act') this.onAct(p, msg);
@@ -657,7 +659,7 @@ class World {
   }
 
   actNest(p, m) {
-    const sp = SPECIES_BY_ID[m.sp];
+    const sp = hasKey(SPECIES_BY_ID, m.sp) ? SPECIES_BY_ID[m.sp] : null;
     if (!sp || sp.site === 'parasite') return;
     if (!knownSpecies(this, sp.id)) return this.fail(p, 'You haven\'t learned this nest yet — find more clues!');
     let host = null, cx, cy, slot = 0;
@@ -765,7 +767,7 @@ class World {
     this.flush();
   }
   _nearNpc(p, id) {
-    if (!NPCS[id]) return false;
+    if (!hasKey(NPCS, id)) return false;
     const n = npcPos(id, this.clockMin());
     return !n.away && dist2(p.x, p.y, n.x * TS, n.y * TS) <= 80 * 80;
   }
@@ -803,7 +805,7 @@ class World {
   }
 
   actObserve(p, m) {
-    const sp = SPECIES_BY_ID[m.sp];
+    const sp = hasKey(SPECIES_BY_ID, m.sp) ? SPECIES_BY_ID[m.sp] : null;
     if (!sp) return;
     const visiting = this.visitors.some((v) => v.sp === sp.id);
     if (!visiting && !sp.ambient && !sp.rare) return;
@@ -860,7 +862,7 @@ class World {
   }
   // Common birds are watched without telling the host, unless you can see what sex they are
   actSexSeen(p, m) {
-    const sp = SPECIES_BY_ID[m.sp];
+    const sp = hasKey(SPECIES_BY_ID, m.sp) ? SPECIES_BY_ID[m.sp] : null;
     if (sp && sp.ambient) this._recordSex(p, sp, m.sx);
   }
 

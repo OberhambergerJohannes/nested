@@ -630,8 +630,7 @@ class Game {
     // ---- chat
     const multi = S.players.size > 1 || (this.link && this.link.isNet);
     if (this.chatOpen) {
-      this.chatText = (this.chatText + Input.text.buf).slice(0, 100);
-      for (let i = 0; i < Input.text.back; i++) this.chatText = this.chatText.slice(0, -1);
+      this.chatText = Input.typeInto(this.chatText, 100);
       if (Input.text.enter) { if (this.chatText.trim()) this.send({ t: 'act', a: 'chat', text: this.chatText }); this.chatOpen = false; this.chatText = ''; Input.stopText(); }
       if (Input.text.esc) { this.chatOpen = false; this.chatText = ''; Input.stopText(); }
     } else if (free) {

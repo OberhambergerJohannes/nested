@@ -1,0 +1,145 @@
+# Nested's build pipeline: builds the game and the online version, then runs every test (tests/).
+#
+#   build    dist/nested.html from the code (and checks that the committed copy is exactly that build), and the
+#            online version (cloud/: its game bundle and the Cloudflare Worker, bundled by wrangler; nothing is
+#            deployed). Both are kept as downloads on the run's page for 30 days.
+#   test     all tests, in Firefox                          } after a good build
+#   chrome   the browser tests, in Chrome                   }
+#
+# Runs on every push, to any branch, and on pull requests from forks (a pull request from a branch of this
+# repository is already tested by its push). Once this file is on the default branch, the Actions tab can also
+# start it by hand ("Run workflow").
+#
+# Free: public repositories have unlimited minutes; private ones get 2,000 free minutes a month (a run uses about
+# 6), and without a payment method GitHub only stops, it never charges.
+name: Build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# a newer push to the same branch replaces a run that is still going
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WRANGLER_SEND_METRICS: 'false'
+  NO_UPDATE_NOTIFIER: '1'
+
+jobs:
+  build:
+    name: Build
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: cloud/package-lock.json
+      - name: Build the game (dist/nested.html)
+        run: |
+          python3 build.py
+          if ! git diff --quiet -- dist/nested.html; then
+            echo "::error file=dist/nested.html::dist/nested.html is not the build of this code: run  python3 build.py  and commit it"
+            exit 1
+          fi
+      - name: Install wrangler
+        run: npm ci --prefix cloud
+      - name: Build the online version (nothing is deployed)
+        working-directory: cloud
+        run: |
+          npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/online/worker"
+          cp -r public "$RUNNER_TEMP/online/public"
+      - name: Keep the game (one HTML file, ready to play)
+        uses: actions/upload-artifact@v4
+        with:
+          name: nested-game
+          path: dist/nested.html
+          retention-days: 30
+      - name: Keep the online version
+        uses: actions/upload-artifact@v4
+        with:
+          name: nested-online
+          path: ${{ runner.temp }}/online
+          retention-days: 30
+
+  test:
+    name: All tests (Firefox)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            cloud/package-lock.json
+      - name: Install the test tools
+        run: |
+          npm ci
+          npm ci --prefix cloud
+      - name: Install Firefox
+        id: browser
+        # prints "name@version path"; a failed download stops the job here
+        run: |
+          out=$(./node_modules/.bin/browsers install firefox@stable --path "$RUNNER_TEMP/browsers")
+          echo "$out"
+          echo "path=$(echo "$out" | tail -1 | cut -d' ' -f2-)" >> "$GITHUB_OUTPUT"
+      - name: Run the tests
+        run: npm test
+        env:
+          BROWSER: firefox
+          BROWSER_PATH: ${{ steps.browser.outputs.path }}
+      - name: Keep screenshots of failed browser tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed-tests-firefox
+          path: .devtmp/test-output
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  chrome:
+    name: Browser tests (Chrome)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install the test tools
+        run: npm ci
+      - name: Install Chrome
+        id: browser
+        # prints "name@version path"; a failed download stops the job here
+        run: |
+          out=$(./node_modules/.bin/browsers install chrome-headless-shell@stable --path "$RUNNER_TEMP/browsers")
+          echo "$out"
+          echo "path=$(echo "$out" | tail -1 | cut -d' ' -f2-)" >> "$GITHUB_OUTPUT"
+      - name: Run the browser tests
+        run: npm run test:browser
+        env:
+          BROWSER: chrome
+          BROWSER_PATH: ${{ steps.browser.outputs.path }}
+      - name: Keep screenshots of failed browser tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed-tests-chrome
+          path: .devtmp/test-output
+          include-hidden-files: true
+          if-no-files-found: ignore

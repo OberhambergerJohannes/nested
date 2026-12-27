@@ -16,7 +16,8 @@ const Input = {
   actDown: new Set(),     // actions held (keyboard + pad + touch)
   pressed: new Set(),     // actions pressed this frame
   mouse: { x: -1, y: -1, down: false, clicked: false, rclicked: false, wheel: 0, moved: false, inside: false },
-  text: { on: false, buf: '', back: 0, enter: false, esc: false },
+  // typed text of this frame, in order: Backspace is kept in it as '\b', so a quick correction stays right
+  text: { on: false, buf: '', enter: false, esc: false },
   lastDevice: 'kb',
   touchMode: false,
   stick: { active: false, id: -1, cx: 0, cy: 0, x: 0, y: 0 },
@@ -47,7 +48,7 @@ const Input = {
     if (this.text.on && isDown) {
       if (e.key === 'Enter') this.text.enter = true;
       else if (e.key === 'Escape') this.text.esc = true;
-      else if (e.key === 'Backspace') this.text.back++;
+      else if (e.key === 'Backspace') this.text.buf += '\b';
       else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) this.text.buf += e.key;
       if (e.target !== this.hiddenInput) e.preventDefault();
       return;
@@ -143,7 +144,7 @@ const Input = {
     this.mouse.rclicked = false;
     this.mouse.wheel = 0;
     this.mouse.moved = false;
-    this.text.buf = ''; this.text.back = 0; this.text.enter = false; this.text.esc = false;
+    this.text.buf = ''; this.text.enter = false; this.text.esc = false;
     if (this._liftTouch) { this._liftTouch = false; this.mouse.x = -100; this.mouse.y = -100; }
   },
 
@@ -178,13 +179,21 @@ const Input = {
         inp.autocomplete = 'off';
         inp.style.cssText = 'position:fixed;left:-1000px;top:0;opacity:0;';
         inp.addEventListener('input', () => { this.text.buf += inp.value; inp.value = ''; });
-        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.text.enter = true; if (e.key === 'Backspace') this.text.back++; });
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.text.enter = true; if (e.key === 'Backspace') this.text.buf += '\b'; });
         document.body.appendChild(inp);
         this.hiddenInput = inp;
       }
       this.hiddenInput.value = '';
       this.hiddenInput.focus();
     }
+  },
+  // this frame's typing applied to a text, keystroke by keystroke
+  typeInto(v, maxLen) {
+    for (const ch of this.text.buf) {
+      if (ch === '\b') v = v.slice(0, -1);
+      else if (v.length < maxLen) v += ch;
+    }
+    return v;
   },
   stopText() {
     this.text.on = false;
