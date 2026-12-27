@@ -59,11 +59,14 @@ const SPR = {
     return s;
   },
 
-  bird(spId) {
-    const key = 'bird:' + spId;
+  // v: which look ('' the species' own palette, 'm', 'f', 'e' eclipse, 'j' young — see sexVariant);
+  // left out, the male
+  bird(spId, v) {
+    if (v == null) v = sexVariant(spId, 'm');
+    const key = 'bird:' + spId + (v ? ':' + v : '');
     let s = this.cache.get(key);
     if (!s) {
-      const b = buildBirdSprites(SPECIES_BY_ID[spId]);
+      const b = buildBirdSprites(SPECIES_BY_ID[spId], v);
       s = { w: b.w, h: b.h, ax: b.ax, ay: b.ay, fw: b.fw, fh: b.fh, px: b };
       for (const k of ['perch', 'peck', 'fly1', 'fly2', 'hop']) { s[k] = b[k].canvas(); s[k + '_L'] = b[k + '_L'].canvas(); }
       this.cache.set(key, s);

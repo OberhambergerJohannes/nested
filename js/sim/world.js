@@ -465,6 +465,7 @@ class World {
       case 'buy': return this.actBuy(p, m);
       case 'sell': return this.actSell(p, m);
       case 'obs': return this.actObserve(p, m);
+      case 'sexobs': return this.actSexSeen(p, m);
       case 'flock': return this.actFlock(p, m);
       case 'talk': return this.actTalk(p, m);
       case 'opt': return this.actOpt(p, m);
@@ -816,6 +817,7 @@ class World {
     if (fa) this.festCount(p, fa, sp.id, 1, sp.name);
     if (sp.night) { const nl = this.stats.nightList || (this.stats.nightList = []); if (!nl.includes(sp.id)) nl.push(sp.id); }
     this.bumpStat('observed');
+    if (visiting || sp.ambient || this.rare === sp.id) this._recordSex(p, sp, m.sx);
     if (sp.rare) return this._observeRare(p, sp);
     for (const q of QUESTS) {
       const st = this.side[q.id];
@@ -837,6 +839,29 @@ class World {
     } else {
       this.toast(p, 'It flew off before you got a good look. Try again tomorrow!', '');
     }
+  }
+
+  // A good enough look to tell a male from a female (only where their plumage differs)
+  _recordSex(p, sp, sx) {
+    if ((sx !== 'm' && sx !== 'f') || !canSex(sp.id)) return;
+    const all = this.stats.sexes || (this.stats.sexes = {});
+    const bit = sx === 'm' ? 1 : 2, had = all[sp.id] || 0;
+    if (had & bit) return;
+    all[sp.id] = had | bit;
+    this.ev('stats', this.stats);
+    const page = !sp.ambient && !sp.rare;
+    if (all[sp.id] === 3) {
+      this.toast(p, 'You have now seen both the male and the female ' + sp.name + (page ? ' — compare them in your journal!' : '!'), 'star');
+      this.addXP(p, XP.pair, 'pair');
+      this.checkBadges();
+    } else if (Object.keys(all).length === 1) {
+      this.toast(p, 'That was a ' + (sx === 'm' ? 'male' : 'female') + '! In many birds the sexes look different' + (page ? ' — the Pair page in your journal shows both.' : '.'), 'binoculars');
+    }
+  }
+  // Common birds are watched without telling the host, unless you can see what sex they are
+  actSexSeen(p, m) {
+    const sp = SPECIES_BY_ID[m.sp];
+    if (sp && sp.ambient) this._recordSex(p, sp, m.sx);
   }
 
   giveHint(spId, src, p) {
@@ -1575,7 +1600,7 @@ class World {
       if (c.length && Math.random() < 0.85) {
         const n = pick(c);
         n.cu = 1;
-        sum.push(['star', 'A Common Cuckoo secretly laid an egg in a Reed Warbler nest!']);
+        sum.push(['star', 'A female Common Cuckoo secretly laid an egg in a Reed Warbler nest!']);
       }
     }
   }

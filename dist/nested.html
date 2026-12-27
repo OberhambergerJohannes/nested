@@ -2336,6 +2336,737 @@ const HAB_KINDS = {
   rock:      { unit: 'rock tiles' },
 };
 
+// ---- js/data/sexes.js ----
+// Males and females: how to tell them apart, and who does what at the nest — for every bird in the
+// valley. The sprites, the birds' behaviour, the nest camera and the journal all read this table.
+//
+// Facts checked against the species articles of the English and German Wikipedia, the BTO's
+// BirdFacts, garden-birds.co.uk, Animal Diversity Web, the Woodland Trust, the GWCT, YPTE, and a few
+// studies (e.g. Browne & Aebischer 2005 on Turtle Doves; Ornis Fennica and Acta Ornithologica papers
+// on Buzzards and Red-backed Shrikes). Where the sources didn't agree, or said nothing, the text says
+// nothing either.
+//
+// look   'clear': easy to tell apart · 'subtle': you need a good look · 'alike': not by their plumage
+// m, f   what the male and the female look like · same: the note when they look alike
+// life   family life: who builds, who incubates, who feeds
+// incub  who keeps the eggs warm: 'f' the female alone · 'fm' mostly her · 'both' in turns ·
+//        'one' a single parent (the other leaves)
+// night  who sits at night when both take turns · mshift: the times (game minutes) the male takes over
+// mate   the male feeds his mate while she incubates
+// feed   who feeds the chicks: 'both' · 'f' (mostly) the female · 'mf' at first he brings the food
+//        while she broods them · 'one' the single parent · 'self' they feed themselves
+// care   'f': only the mother looks after the young (the father leaves)
+// eggs, chicks   the nest screen's line, where the general one wouldn't be right
+// sing   who sings the song you hear: 'm' only (or almost only) the male · 'both' · 'f' only the female
+// fsong  a different call for the female (see Audio2.song)
+// mal / fem / juv / eclipse   palette changes (region letters as in js/art/birds.js) for the male, the
+//        female, the young, and the male's drab summer plumage
+// mods   little pixel changes per sex (SEX_MODS in js/art/birds.js) · fcrest: the female's crest
+
+const SEXES = {
+  // ---------------------------------------------------------------- nesting species
+  blackbird: {
+    look: 'clear',
+    m: 'All black, with a golden-yellow bill and eye-ring.',
+    f: 'Dark brown, with a paler, mottled throat and breast and a duller bill.',
+    life: 'She builds the nest and incubates alone; then both parents feed the chicks. Only the male sings.',
+    incub: 'f', feed: 'both', sing: 'm',
+    fem: { o: '#1c1510', c: '#4a3a2c', n: '#4a3a2c', f: '#55432f', m: '#55432f', i: '#6e5a3e', b: '#8c6e3a', t: '#8a7052', r: '#5c4734', s: '#5c4734', z: '#3e3024', y: '#5a4636', k: '#43342a', w: '#4a3a2e', x: '#56463a', p: '#33281f', a: '#2e241c', u: '#43342a' },
+  },
+  robin: {
+    look: 'alike',
+    same: 'Males and females look alike: both wear the orange-red breast.',
+    life: 'She chooses the site, builds the nest and incubates; he brings her food. Both feed the chicks. Both sexes sing, even in winter.',
+    incub: 'f', mate: true, feed: 'both', sing: 'both',
+  },
+  greattit: {
+    look: 'subtle',
+    m: 'A glossy black cap and bib, and a broad black stripe down the belly that widens between the legs.',
+    f: 'A little duller; her belly stripe is narrower and may be broken.',
+    life: 'She builds the nest and incubates alone while he brings her food; both feed the chicks. The male sings far more.',
+    incub: 'f', mate: true, feed: 'both', sing: 'm',
+    mods: { m: ['stripeWide'], f: ['stripeShort'] },
+    fem: { c: '#202026', t: '#26262c', s: '#26262c' },
+  },
+  bluetit: {
+    look: 'alike',
+    same: 'To our eyes they look alike. But blue tits can see ultraviolet light, and in UV the male\'s blue crown shines far brighter.',
+    life: 'She builds the nest and incubates alone while he keeps bringing her food. Both feed the chicks, mostly on caterpillars.',
+    incub: 'f', mate: true, feed: 'both', sing: 'm',
+  },
+  songthrush: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'She builds the mud-lined cup and incubates alone; both parents feed the chicks.',
+    incub: 'f', feed: 'both', sing: 'm',
+  },
+  woodpigeon: {
+    look: 'alike',
+    same: 'Very hard to tell apart: the female has a little less pink on the breast and smaller white neck patches.',
+    life: 'He brings the twigs and she builds the flimsy platform. Both incubate, and both feed the young on "crop milk".',
+    incub: 'both', feed: 'both', sing: 'both',
+  },
+  wren: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'He builds several domed "cock nests" and sings by them; she picks one, lines it with feathers and incubates alone. She feeds the chicks; he helps once they have left the nest. Many males have two or more mates.',
+    incub: 'f', feed: 'f', sing: 'm',
+  },
+  swallow: {
+    look: 'subtle',
+    m: 'Long tail streamers and a glossy blue back.',
+    f: 'Shorter tail streamers, a less glossy back and paler underparts.',
+    life: 'He picks the site and guards her. Both build the mud cup, she more; in Europe she does almost all the incubating, and both feed the chicks. Both sing — her song is shorter.',
+    incub: 'f', feed: 'both', sing: 'both',
+    mods: { f: ['shortStreamers'] },
+    fem: { y: '#f6efe4', k: '#22386c' },
+  },
+  martin: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'Both build the mud nest under the eaves, beakful by beakful. She does most of the incubating; both feed the chicks.',
+    incub: 'fm', feed: 'both', sing: 'both',
+  },
+  mallard: {
+    look: 'clear',
+    m: 'Glossy green head, white collar and yellow bill — but in summer a drab, female-like "eclipse" plumage.',
+    f: 'Mottled brown, with a dark-blotched orange bill.',
+    life: 'She makes the nest, incubates and leads the ducklings alone; the drake leaves once she starts sitting. The loud "quack" is hers.',
+    incub: 'f', feed: 'self', care: 'f', sing: 'f',
+    mods: { m: ['curl'] },
+    fem: { o: '#2a2016', c: '#8a6a44', n: '#8a6a44', f: '#a88a62', m: '#4a3624', i: '#a88a62', b: '#c87a34', t: '#a88a62', r: '#9a7a52', s: '#9a7a52', z: '#9a7a52', y: '#b0926a', k: '#7a5e3e', w: '#8a6c48', p: '#5a4a36', a: '#6e5638', u: '#dccfb8' },
+    eclipse: { s: [SUMMER], col: { b: '#c0b040', c: '#6e5a3a', r: '#7a5236' } },
+  },
+  nuthatch: {
+    look: 'subtle',
+    m: 'Blue-grey above with a black eye-stripe and rich chestnut flanks.',
+    f: 'A little paler above, with a browner eye-stripe and paler flanks.',
+    life: 'She does most of the nest work — plastering the entrance with mud until it fits — and incubates; both feed the chicks. Pairs often stay together for life.',
+    incub: 'f', feed: 'both', sing: 'both',
+    fem: { c: '#7a8ea8', n: '#7a8ea8', k: '#7a8ea8', u: '#7a8ea8', m: '#3e3430', g: '#3e3430', r: '#ecc49a', s: '#ecc49a', y: '#e8b886' },
+  },
+  flycatcher: {
+    look: 'clear',
+    m: 'Black above and white below, with a white wing patch and a white spot on the forehead.',
+    f: 'Grey-brown where he is black, with a smaller wing patch.',
+    life: 'She builds the nest and incubates alone while he brings her food; both feed the chicks. Some males hold a second territory far away, with a second mate.',
+    incub: 'f', mate: true, feed: 'both', sing: 'm',
+    fem: { o: '#1e1a16', c: '#7a6e60', n: '#7a6e60', f: '#857a6c', m: '#7a6e60', i: '#7a6e60', g: '#7a6e60', t: '#efebe2', h: '#efebe2', r: '#ebe4d6', s: '#ebe4d6', z: '#ebe4d6', y: '#f2eee6', k: '#776b5d', w: '#5e544a', x: '#efede6', p: '#3e362e', a: '#4a4038', u: '#6e6458' },
+  },
+  goldfinch: {
+    look: 'subtle',
+    m: 'The red of his face reaches just behind the eye, and his shoulders are black.',
+    f: 'Her red stops at the eye, and her shoulders are brownish.',
+    life: 'She builds the neat cup alone while he keeps her company, and incubates while he feeds her. Both feed the chicks.',
+    incub: 'f', mate: true, feed: 'both', sing: 'both',
+    mods: { m: ['redBehindEye'] },
+  },
+  longtailed: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'Both build the domed nest of moss, lichen, cobwebs and feathers — it can take a month. She incubates while he feeds her. Relatives of the male that failed to breed often help feed the chicks.',
+    incub: 'f', mate: true, feed: 'both', sing: 'both',
+  },
+  woodpecker: {
+    look: 'clear',
+    m: 'A crimson patch on the back of the head.',
+    f: 'No red on the head at all. (Young birds have a red crown.)',
+    life: 'Both dig the nest hole, the male most. Both incubate by day, but only he sits at night; both feed the chicks. Both sexes drum, the male far more.',
+    incub: 'both', night: 'm', feed: 'both', sing: 'both',
+    fem: { n: '#141414' },
+    juv: { c: '#d4302a', n: '#141414' },
+  },
+  reedwarbler: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'She weaves the deep cup between reed stems on her own. Both incubate, but only she sits at night; both feed the chicks. Males come back from Africa two or three weeks before the females.',
+    incub: 'both', night: 'f', feed: 'both', sing: 'm',
+  },
+  crossbill: {
+    look: 'clear',
+    m: 'Brick-red, with a bright red rump.',
+    f: 'Olive-green, with a yellowish rump.',
+    life: 'She builds alone, with the male close by, and incubates while he feeds her. At first she feeds the chicks with food from his crop; later both feed them.',
+    incub: 'f', mate: true, feed: 'mf', sing: 'both',
+    fem: { o: '#1e2414', c: '#7a8a4a', n: '#7a8a4a', f: '#7e8e4e', m: '#6c7c42', i: '#6c7c42', t: '#8a9858', r: '#94a45a', s: '#94a45a', z: '#94a45a', y: '#a4aa82', k: '#6e7e42', w: '#3e3a2e', x: '#4e4a3c', p: '#2e2c24', a: '#2e2c24', u: '#c4c23e' },
+  },
+  skylark: {
+    look: 'alike',
+    same: 'Males and females look alike, though the male has slightly broader wings.',
+    life: 'She builds the grassy cup on the ground and incubates alone; both feed the chicks. The male sings in flight, hanging high in the sky for minutes on end.',
+    incub: 'f', feed: 'both', sing: 'm',
+  },
+  plover: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'He scrapes several hollows and she chooses one. Both incubate and both guard the chicks, luring predators away from them.',
+    incub: 'both', feed: 'self', sing: 'both',
+  },
+  nightingale: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'She builds the nest low in thick cover and incubates alone; both feed the chicks. Only the male sings — and unpaired males sing right through the night.',
+    incub: 'f', feed: 'both', sing: 'm',
+  },
+  dipper: {
+    look: 'alike',
+    same: 'Males and females look alike; the male is a little heavier.',
+    life: 'Both build the mossy dome, she making the inner cup. She incubates, and he brings her food now and then; both feed the chicks. Both sexes sing.',
+    incub: 'f', mate: true, feed: 'both', sing: 'both',
+  },
+  sandmartin: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'Both dig the tunnel into the bank, both incubate and both feed the chicks.',
+    incub: 'both', feed: 'both', sing: 'both',
+  },
+  jackdaw: {
+    look: 'alike',
+    same: 'Males and females look alike; the male is a little larger and paler.',
+    life: 'Both build. She incubates while he feeds her; both feed the chicks. Pairs usually stay together for life.',
+    incub: 'f', mate: true, feed: 'both', sing: 'both',
+  },
+  kingfisher: {
+    look: 'subtle',
+    m: 'An all-black bill.',
+    f: 'The lower half of her bill is orange-red, with a dark tip.',
+    life: 'He courts her with a fish. He starts digging the tunnel and she joins in. Both incubate by day, only she at night; both feed the chicks, he bringing most of the fish.',
+    incub: 'both', night: 'f', feed: 'both', sing: 'both',
+    mods: { f: ['redMandible'] },
+    fem: { g: '#e0582a' },
+  },
+  barnowl: {
+    look: 'subtle',
+    m: 'Paler and whiter below, with few or no spots.',
+    f: 'A buffier breast with more dark spots; she is about a tenth heavier.',
+    life: 'She incubates while he hunts for both. He brings nearly all the food until the owlets are about four weeks old; she tears it up for them.',
+    incub: 'f', mate: true, feed: 'mf', sing: 'both',
+    mal: { z: '#e2cdb6' },
+    fem: { z: '#8e6a4c', r: '#f2e4d0', y: '#f4e8d8' },
+  },
+  penduline: {
+    look: 'subtle',
+    m: 'A broad black mask and a rich chestnut back.',
+    f: 'A narrower, duller mask and a paler back.',
+    life: 'The male starts weaving the hanging pouch to win a mate, and the pair finish it together. Then only one parent — usually the female — incubates and raises the brood; the other leaves to try again elsewhere.',
+    incub: 'one', feed: 'one', sing: 'm',
+    fem: { c: '#d4d0ca', n: '#d4d0ca', m: '#3a2e28', g: '#3a2e28', k: '#a8704e', u: '#a8704e' },
+  },
+  cuckoo: {
+    look: 'subtle',
+    m: 'Slate-grey head and breast. The famous "cu-coo" is his.',
+    f: 'A buff wash behind the bars of her upper breast; a few females are rufous-brown all over. She has a loud, bubbling call.',
+    life: 'None! She lays each egg in another bird\'s nest, and the foster parents raise the chick. Males mate with several females.',
+    incub: 'f', feed: 'both', sing: 'm', fsong: 'cuckooF',
+    fem: { t: '#8a8580', r: '#ecd6b8' },
+  },
+  swift: {
+    look: 'alike',
+    same: 'Males and females look alike. In the screaming parties, the higher-pitched screams are the females\'.',
+    life: 'Both build the nest from feathers and straw caught in the air, both incubate and both feed the chicks.',
+    incub: 'both', feed: 'both', sing: 'both',
+  },
+  tawny: {
+    look: 'alike',
+    same: 'Males and females look alike, but she is over a quarter heavier.',
+    life: 'He shows her holes and she makes the final choice. She incubates alone while he brings food; from about day ten both hunt for the owlets. The "twit-twoo" is a duet: she calls "ke-wick", he answers "hoo-hoo".',
+    incub: 'f', mate: true, feed: 'mf', sing: 'both', fsong: 'tawnyF',
+  },
+  heron: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'He gathers the sticks and she builds the nest. Both incubate, for about 25 days, and both feed the chicks.',
+    incub: 'both', feed: 'both', sing: 'both',
+  },
+  nightjar: {
+    look: 'clear',
+    m: 'White spots near the wing tips and white corners to the tail, flashed in his display flight.',
+    f: 'No white on the wings or tail.',
+    life: 'No nest: she lays on bare ground and does most of the incubating, the male taking over briefly at dawn and dusk. Both feed the chicks. Only the male "churrs" — and he claps his wings in display.',
+    incub: 'fm', mshift: [[270, 330], [1200, 1260]], feed: 'both', sing: 'm',
+    mods: { m: ['nightjarWhite'] },
+    mal: { g: '#f4f2ea' },
+  },
+  longeared: {
+    look: 'subtle',
+    m: 'Paler and buffier.',
+    f: 'Darker and more rufous-brown, and larger.',
+    life: 'They take over an old crow\'s or magpie\'s nest. She incubates from the first egg while he hunts; he brings the prey and she tears it up for the chicks. His song is a deep "hoo"; hers is higher and nasal.',
+    incub: 'f', mate: true, feed: 'mf', sing: 'm',
+    mal: { f: '#dcae74', r: '#d0a878', y: '#e0c49c' },
+    fem: { c: '#7a5a3a', n: '#7a5a3a', f: '#c47a38', r: '#b48050', s: '#b48050', y: '#c8a274', k: '#6e4e32' },
+  },
+  corncrake: {
+    look: 'subtle',
+    m: 'More blue-grey on the face, neck and breast.',
+    f: 'Warmer-toned, with a narrower, duller grey stripe over the eye; a little smaller.',
+    life: 'She builds the nest and incubates alone, and feeds the chicks for their first few days. The male calls "crex crex" all night — and may pair with several females.',
+    incub: 'f', feed: 'self', care: 'f', sing: 'm',
+    chicks: 'Their mother feeds them for the first few days; then they find their own food.',
+    fem: { f: '#a89e90', i: '#a89e90', t: '#c4bcae', r: '#b8ab98', s: '#b8ab98', k: '#94704a' },
+  },
+  stork: {
+    look: 'alike',
+    same: 'Males and females look alike; the male is larger.',
+    life: 'The male arrives first and claims the nest. Both add sticks, both incubate and both feed the chicks.',
+    incub: 'both', feed: 'both', sing: 'both',
+  },
+  shrike: {
+    look: 'clear',
+    m: 'A blue-grey head with a black mask, a chestnut back and a pinkish breast.',
+    f: 'Reddish-brown above with a duller brown mask; cream below with dark, scaly bars.',
+    life: 'Both build the nest. She incubates alone, fed by the male several times an hour. At first he hands her the food for the chicks; later both feed them.',
+    incub: 'f', mate: true, feed: 'mf', sing: 'both',
+    fem: { o: '#1e1612', c: '#9a6a4a', n: '#9a6a4a', f: '#e8dccc', m: '#6a4a34', g: '#6a4a34', i: '#6a4a34', t: '#f0e8dc', h: '#f0e8dc', r: '#e8d8c0', s: '#c8b49a', z: '#e8d8c0', y: '#f0e6d4', k: '#9a6444', w: '#8a5a3e', x: '#a0704e', p: '#3e2e24', a: '#6a4a36', u: '#9a6a4a' },
+  },
+  beeeater: {
+    look: 'subtle',
+    m: 'Golden-yellow shoulders.',
+    f: 'Her shoulders and back tend to be greener.',
+    life: 'He courts her with the biggest insects. The pair dig their tunnel together over two or three weeks; both incubate, he a little less, and both feed the chicks.',
+    incub: 'both', feed: 'both', sing: 'both',
+    fem: { k: '#a8a84a', u: '#b8b45a' },
+  },
+  eagleowl: {
+    look: 'alike',
+    same: 'Males and females look alike, but she is much bigger: up to 4.6 kg, against his 3.2 kg.',
+    life: 'He scrapes hollows and shows her the sites. She incubates while he brings all the food, for four to five weeks. His hoot is a deep "oo-hu"; hers is higher.',
+    incub: 'f', mate: true, feed: 'mf', sing: 'm',
+  },
+  goldcrest: {
+    look: 'subtle',
+    m: 'An orange centre glows in his yellow crown stripe.',
+    f: 'Her crown stripe is plain yellow.',
+    life: 'Both build the tiny hanging nest, she most. She incubates alone, and he doesn\'t normally feed her; both feed the chicks. The male sings.',
+    incub: 'f', feed: 'both', sing: 'm',
+    mods: { m: ['orangeCrown'] },
+    mal: { z: '#f07a1e' },
+  },
+  treecreeper: {
+    look: 'alike',
+    same: 'Males and females look alike. On the same tree, the female tends to climb higher up the trunk than the male.',
+    life: 'Both build behind loose bark. She incubates and broods alone; both feed the chicks.',
+    incub: 'f', feed: 'both', sing: 'm',
+  },
+  bullfinch: {
+    look: 'clear',
+    m: 'Rose-red cheeks and breast, and a blue-grey back.',
+    f: 'Grey-buff below with a faint pinkish tinge, and a brownish-grey back. Both have the black cap and white rump.',
+    life: 'She builds while he keeps her company, and incubates while he feeds her. At first she feeds the chicks from her crop; from about day eight both do.',
+    incub: 'f', mate: true, feed: 'both', sing: 'both',
+    fem: { n: '#8a8078', f: '#b8a294', t: '#b8a294', r: '#bca496', s: '#bca496', z: '#bca496', y: '#d8ccc0', k: '#8a7c70', x: '#c8c0b4' },
+  },
+  yellowhammer: {
+    look: 'clear',
+    m: 'A bright yellow head and a rufous rump. He gets yellower with every moult.',
+    f: 'Duller yellow and more heavily streaked.',
+    life: 'She builds the nest on or near the ground and incubates alone for 12–14 days; both feed the chicks. The male sings.',
+    incub: 'f', feed: 'both', sing: 'm',
+    fem: { c: '#b8a848', n: '#a89a50', f: '#d8c860', m: '#6a5a32', g: '#6a5a32', i: '#d8c860', t: '#e8d862', r: '#d8c45a', s: '#9a7a4a', z: '#9a7a4a', y: '#e8dc80', k: '#9a7444', u: '#b8704a' },
+  },
+  kestrel: {
+    look: 'clear',
+    m: 'A grey head and tail, and fewer spots on his chestnut back.',
+    f: 'A brown head, a barred back and a brown, barred tail; she is noticeably larger.',
+    life: 'No nest is built; he picks the site. She incubates, mostly alone, and flies off the eggs to take the food he brings. After about two weeks both hunt for the chicks.',
+    incub: 'fm', mate: true, feed: 'mf', sing: 'both',
+    fem: { c: '#b0703e', n: '#a86a3a', f: '#e0c8a8', m: '#5a3a24', g: '#5a3a24', k: '#a86232', w: '#b0683a', x: '#4a2a18', r: '#ecc890', z: '#5a3420', a: '#a8683a', u: '#a8683a' },
+  },
+  lapwing: {
+    look: 'subtle',
+    m: 'In spring, a long crest and a solid black throat.',
+    f: 'A shorter crest and less clear-cut head markings.',
+    life: 'He makes several scrapes and she chooses one. Both incubate, for 21–28 days, and both defend the chicks, which feed themselves. In spring he tumbles through the air in display, calling "pee-wit".',
+    incub: 'both', feed: 'self', sing: 'm',
+    fcrest: 'wispShort',
+    fem: { t: '#3a3a3e' },
+  },
+  waterrail: {
+    look: 'alike',
+    same: 'Males and females look alike; she is a little smaller, with a more slender bill.',
+    life: 'He does most of the building, often in a single day; she does most of the incubating, and both care for the chicks. Pairs court with duets.',
+    incub: 'fm', feed: 'both', sing: 'both',
+  },
+  scopsowl: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'She incubates alone; both feed the chicks. Both sexes whistle.',
+    incub: 'f', feed: 'both', sing: 'both',
+  },
+  chaffinch: {
+    look: 'clear',
+    m: 'A blue-grey crown and nape, a pinkish face and breast, and a chestnut back.',
+    f: 'Olive-brown above and buff-grey below. Both have white wing bars and a green rump.',
+    life: 'She builds the neat, lichen-covered cup and incubates alone; both feed the chicks, she most. The male sings.',
+    incub: 'f', feed: 'both', sing: 'm',
+    fem: { c: '#8a8270', n: '#8a8270', f: '#b8a890', m: '#b8a890', i: '#b8a890', g: '#8a8270', t: '#c8b8a0', r: '#c4b49c', s: '#c4b49c', z: '#c4b49c', y: '#e0d8c8', k: '#7e7258', b: '#a89c88', u: '#8a9a5a' },
+  },
+  blackcap: {
+    look: 'clear',
+    m: 'A neat black cap.',
+    f: 'A reddish-brown cap, and a slightly browner back.',
+    life: 'He starts several flimsy nests and she picks one to finish. Both incubate — only she at night — and he sometimes sings while sitting. Both care for the chicks.',
+    incub: 'both', night: 'f', feed: 'both', sing: 'm',
+    fem: { c: '#9a5a32', k: '#7a7a6e' },
+  },
+  wagtail: {
+    look: 'subtle',
+    m: 'A clean black crown, nape and bib, sharply set off from the white face and grey back.',
+    f: 'Her black nape fades into the grey back and her face pattern is less sharp — though some look like males.',
+    life: 'She does most of the building. He takes up to a quarter of the incubating, but only she sits at night; both feed the chicks equally.',
+    incub: 'fm', night: 'f', feed: 'both', sing: 'both',
+    fem: { c: '#26262c', n: '#4a4c52' },
+  },
+  greenwoodpecker: {
+    look: 'clear',
+    m: 'His black moustache has a red centre.',
+    f: 'Her moustache is all black.',
+    life: 'Mostly the male digs the hole. Both incubate, in shifts of one or two hours, and both feed the young and lead them about. His call is a ringing "klü-klü-klü"; hers is thinner.',
+    incub: 'both', feed: 'both', sing: 'both',
+    mods: { m: ['redMoustache'] },
+  },
+  jay: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'Both build the nest. She incubates while he brings her food; both feed the chicks.',
+    incub: 'f', mate: true, feed: 'both', sing: 'both',
+  },
+  redstart: {
+    look: 'clear',
+    m: 'Slate-grey above, with a black face and throat, a white forehead and an orange breast.',
+    f: 'Grey-brown above and buffy below, with only a wash of orange. Both have the shivering rusty tail.',
+    life: 'He arrives first. She builds almost entirely alone and incubates; both feed the chicks. Females sometimes sing short phrases.',
+    incub: 'f', feed: 'both', sing: 'm',
+    mods: { m: ['forehead'] },
+    mal: { z: '#f4f4f0' },
+    fem: { c: '#8a7e70', n: '#8a7e70', f: '#a89a88', m: '#8a7e70', i: '#c8bca8', g: '#8a7e70', b: '#2a2622', t: '#e8dcc8', r: '#e8b890', s: '#e8b890', z: '#e8b890', y: '#f0e2cc', k: '#8a7e70', w: '#6e6458', x: '#6e6458', p: '#4a4238' },
+  },
+  grebe: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'Pairs court with mirrored dances. Both build the floating nest, both incubate, and both feed the chicks, which often ride on a parent\'s back.',
+    incub: 'both', feed: 'both', sing: 'both',
+  },
+  tern: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'He courts her with gifts of fish. He makes a scrape and she shapes it; both incubate, she more. Mothers tend the chicks while fathers bring the fish.',
+    incub: 'fm', mate: true, feed: 'mf', sing: 'both',
+  },
+  stonecurlew: {
+    look: 'alike',
+    same: 'Males and females look alike in size and plumage.',
+    life: 'He scrapes several hollows and she picks one. Both incubate, and both look after the chicks for about six weeks.',
+    incub: 'both', feed: 'both', sing: 'both',
+    chicks: 'Both parents look after them.',
+  },
+  marshharrier: {
+    look: 'clear',
+    m: 'Rufous-brown body, pale greyish-buff head, silver-grey wing panels and tail, black wing tips.',
+    f: 'Dark chocolate-brown with a cream crown and throat; larger.',
+    life: 'She builds the nest and incubates. He feeds her, and for the first week or so brings all the food, passing prey to her in mid-air. Some males have two or three mates.',
+    incub: 'f', mate: true, feed: 'mf', sing: 'both',
+    mal: { o: '#1a120c', c: '#ded6c2', n: '#cfc4a8', f: '#c8b898', m: '#7a5a3c', t: '#dcd0b4', r: '#8a4a2a', s: '#8a4a2a', z: '#6a3420', y: '#8a4a2a', k: '#6a4026', w: '#9aa0a4', x: '#b4b8ba', p: '#1e1a18', a: '#a8aeb2', u: '#6a4026', g: '#6a4026' },
+  },
+  chiffchaff: {
+    look: 'alike',
+    same: 'Males and females look alike; the male is a little heavier.',
+    life: 'She builds the domed nest near the ground, incubates and does most of the feeding, while the male defends the territory and sings his name: "chiff-chaff".',
+    incub: 'f', feed: 'f', sing: 'm',
+  },
+  moorhen: {
+    look: 'alike',
+    same: 'Males and females look alike; the male is slightly larger.',
+    life: 'He builds the base and she lines it. Both incubate, he mostly at night, and both care for the chicks.',
+    incub: 'both', night: 'm', feed: 'both', sing: 'both',
+  },
+  stockdove: {
+    look: 'alike',
+    same: 'Males and females look alike; the male is slightly larger.',
+    life: 'Both incubate, and both feed the young on "crop milk".',
+    incub: 'both', feed: 'both', sing: 'both',
+  },
+  blackredstart: {
+    look: 'clear',
+    m: 'Sooty grey-black, with a black face and breast and a white wing panel.',
+    f: 'Plain grey-brown all over. Both have the red tail — and young males look like females.',
+    life: 'She builds the nest and incubates; both feed the chicks. The male sings his scratchy song from the rooftops.',
+    incub: 'f', feed: 'both', sing: 'm',
+    fem: { o: '#1a1816', c: '#5e5850', n: '#5e5850', f: '#5e5850', m: '#5e5850', i: '#5e5850', g: '#5e5850', b: '#1e1e22', t: '#6a645c', r: '#6a645c', s: '#6a645c', z: '#6a645c', y: '#8a847a', k: '#5e5850', w: '#4a4640', x: '#5a5650', p: '#3a3630' },
+  },
+  turtledove: {
+    look: 'alike',
+    same: 'Males and females look alike; she is a little duller and smaller.',
+    life: 'Both build the flimsy nest, both incubate and both feed the young — and in one study, the males did the larger share of all three.',
+    incub: 'both', feed: 'both', sing: 'both',
+  },
+  spottedfly: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'She does most of the building and all of the incubating; both feed the chicks.',
+    incub: 'f', feed: 'both', sing: 'm',
+  },
+  wheatear: {
+    look: 'clear',
+    m: 'In spring: a blue-grey back, a black mask and wings, and a buff throat.',
+    f: 'Sandy-brown above and buff below, with browner wings and no black mask. Both flash the white rump and the black "T" on the tail.',
+    life: 'She builds while he sings and makes song flights; she does almost all the incubating, and both feed the chicks.',
+    incub: 'f', feed: 'both', sing: 'm',
+    fem: { c: '#a8957a', n: '#a8957a', f: '#8a7660', m: '#7a6650', g: '#8a7660', i: '#e8dcc8', t: '#ecd8b8', r: '#e8cca4', s: '#e8cca4', z: '#e8cca4', y: '#f2e8d8', k: '#a8957a', w: '#6a5844', x: '#6a5844', p: '#4a3c30' },
+  },
+  greywagtail: {
+    look: 'clear',
+    m: 'In spring: a black throat edged by a white moustache, and bright yellow underparts.',
+    f: 'Her throat is usually whitish, and her yellow is paler.',
+    life: 'She builds the nest. She, or both, incubate for 12–14 days, and both feed the chicks.',
+    incub: 'fm', feed: 'both', sing: 'both',
+    fem: { t: '#f0ece0', r: '#ecd890', s: '#ecd890', z: '#ecd890', y: '#f2e490', u: '#d4cc58' },
+  },
+  siskin: {
+    look: 'clear',
+    m: 'A black cap and chin, and a yellow face and breast.',
+    f: 'Duller grey-green and streaked, with a pale belly and no black cap.',
+    life: 'She builds while he brings some of the material, and incubates alone while he feeds her; both feed the chicks. The male sings.',
+    incub: 'f', mate: true, feed: 'both', sing: 'm',
+    fem: { c: '#7a8a58', n: '#8a9a60', f: '#b8c488', m: '#6a7a48', g: '#6a7a48', i: '#c8d098', t: '#d8dcb8', h: '#d8dcb8', r: '#d8dca8', s: '#d8dca8', z: '#7a8a50', y: '#f0f0e4', k: '#7a8c50', x: '#d8cc58', u: '#c8c870' },
+  },
+  swan: {
+    look: 'subtle',
+    m: 'The cob: bigger, with a larger black knob at the base of the bill.',
+    f: 'The pen: smaller, with a smaller knob.',
+    life: 'He starts the huge nest and she joins in. She does most of the incubating, for about 36 days, and both care for the cygnets for four to five months.',
+    incub: 'fm', feed: 'self', sing: 'both',
+    mods: { m: ['knob'] },
+    juv: { c: '#a89a8e', n: '#a89a8e', f: '#a89a8e', m: '#a89a8e', i: '#a89a8e', t: '#a89a8e', r: '#b0a498', s: '#b0a498', z: '#b0a498', y: '#b8aca0', k: '#a09286', w: '#aa9c90', x: '#988a7e', p: '#9a8c80', a: '#a09286', u: '#a09286', b: '#6a5e5a', g: '#4a4040', o: '#5a5048' },
+  },
+  buzzard: {
+    look: 'alike',
+    same: 'Males and females look alike — though buzzards vary a lot from bird to bird, from pale to dark — and she is about 15% heavier.',
+    life: 'Both build. She does most of the incubating; at first the male brings all the prey while she broods and feeds the chicks, and later both hunt.',
+    incub: 'fm', mate: true, feed: 'mf', sing: 'both',
+  },
+  tengmalm: {
+    look: 'alike',
+    same: 'Males and females look alike, but she is much larger.',
+    life: 'She incubates alone; for the first three weeks the male brings all the food. Males sing to advertise a nest hole, and often come back to the same site year after year.',
+    incub: 'f', mate: true, feed: 'mf', sing: 'm',
+  },
+
+  // ---------------------------------------------------------------- common birds of the valley
+  sparrow: {
+    look: 'clear',
+    m: 'A grey crown, chestnut sides to the head, a black bib and a streaky chestnut back.',
+    f: 'Buff-brown and streaked, with a pale stripe behind the eye; no black or grey.',
+    life: 'The male starts the nest and the female helps; she does most of the incubating.',
+    incub: 'fm', feed: 'both', sing: 'both',
+    fem: { c: '#8a7a64', n: '#8a7a64', f: '#c8bca8', m: '#d2c4a8', g: '#8a7a64', h: '#c8bca8', t: '#cfc4b2', b: '#b8a888', r: '#cfc6b6', s: '#cfc6b6', z: '#cfc6b6', y: '#e0dacc', k: '#9a7a54', w: '#8a6a48', x: '#e0d8c8' },
+  },
+  starling: {
+    look: 'subtle',
+    m: 'In spring the base of his yellow bill is blue-grey; long, loose throat feathers and fewer spots.',
+    f: 'In spring the base of her bill is pinkish; she is more spotted, with a pale ring around the iris.',
+    life: 'He starts the nest and decorates it with fresh green herbs, which she throws out. Both incubate, she more and alone at night; both feed the chicks.',
+    incub: 'both', night: 'f', feed: 'both', sing: 'both',
+    mods: { m: ['billBase'], f: ['billBase'] },
+    mal: { h: '#6a7ea0', z: '#9a9888' },
+    fem: { h: '#e8a8a0', z: '#e4e0d0' },
+  },
+  magpie: {
+    look: 'alike',
+    same: 'Males and females look alike; she is a little smaller.',
+    life: 'She incubates while he brings her food.',
+    incub: 'f', mate: true, sing: 'both',
+  },
+  woodcock: {
+    look: 'alike',
+    same: 'Males and females look alike; the male is larger.',
+    life: 'She incubates. At dusk in spring the males fly slow "roding" circuits over the woods.',
+    incub: 'f', sing: 'both',
+  },
+  littleowl: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'She incubates while he brings her food.',
+    incub: 'f', mate: true, sing: 'both',
+  },
+  crow: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'She incubates while he brings her food.',
+    incub: 'f', mate: true, sing: 'both',
+  },
+  gull: {
+    look: 'alike',
+    same: 'Males and females look alike: both wear the chocolate-brown hood in summer, and only a dark ear-spot in winter.',
+    sing: 'both',
+  },
+  collareddove: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'Both incubate: the female through the night, the male by day.',
+    incub: 'both', night: 'f', sing: 'both',
+  },
+  rook: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'He finds the sticks and she places them. She incubates while he brings her food.',
+    incub: 'f', mate: true, sing: 'both',
+  },
+
+  // ---------------------------------------------------------------- rare visitors
+  hoopoe: {
+    look: 'alike',
+    same: 'Males and females look alike.',
+    life: 'She incubates alone while he brings her food.',
+    incub: 'f', mate: true, sing: 'both',
+  },
+  oriole: {
+    look: 'clear',
+    m: 'Brilliant golden-yellow, with black wings and tail.',
+    f: 'Green above and pale below, with fine dark streaks.',
+    life: 'She builds the hanging cup — he sometimes brings material — and does most of the incubating; both feed the chicks.',
+    incub: 'fm', feed: 'both', sing: 'm',
+    fem: { o: '#1e2008', c: '#a8b040', n: '#a8b040', f: '#b8bc58', m: '#5a5a3a', i: '#b8bc58', b: '#a8606a', t: '#e8e6d0', r: '#dedcc4', s: '#8a8a6a', z: '#8a8a6a', y: '#ece8b0', k: '#9aa83a', w: '#4a5030', x: '#9aa060', p: '#383c28', a: '#5a6034', u: '#b8c040' },
+  },
+  waxwing: {
+    look: 'subtle',
+    m: 'A sharp-edged black bib, more red "wax" tips on the wing, and a broad yellow tail band.',
+    f: 'The lower edge of her bib is blurred; fewer waxy tips and a narrower tail band.',
+    life: 'Both build the nest. She incubates, and her mate feeds her.',
+    incub: 'f', mate: true, sing: 'both',
+    fem: { t: '#2a2224', x: '#d8c050' },
+  },
+  osprey: {
+    look: 'subtle',
+    m: 'Slimmer, with a faint breast band or none.',
+    f: 'A bolder, darker "necklace" across the breast.',
+    sing: 'both',
+    mal: { z: '#b8a08a' },
+    fem: { z: '#6a4c34' },
+  },
+  bluethroat: {
+    look: 'clear',
+    m: 'A glossy blue throat with a red or white spot in the middle, edged below with black and rufous bands.',
+    f: 'A cream throat framed by a dark moustache and a blackish band of spots; little or no blue. Young males look like females.',
+    sing: 'm',
+    fem: { t: '#f0e8d8', h: '#f0e8d8', r: '#e8dcc8', s: '#3a3430', z: '#8a7058' },
+  },
+  hawfinch: {
+    look: 'subtle',
+    m: 'Richer colours, and slightly heavier.',
+    f: 'A little paler and greyer, with a greyer panel on the wing.',
+    life: 'He picks the site and starts the twig base, then she takes over. She incubates, and at first he passes her food.',
+    incub: 'f', mate: true, sing: 'both',
+    fem: { c: '#a87a4c', n: '#9a9aa0', f: '#b8885a', r: '#c0a088', s: '#c0a088', z: '#c0a088', y: '#d0b8a4', w: '#6a6a78' },
+  },
+  redkite: {
+    look: 'alike',
+    same: 'Males and females look alike; she is heavier.',
+    life: 'He brings the sticks and she places them. She does most of the incubating, fed by the male.',
+    incub: 'fm', mate: true, sing: 'both',
+  },
+  crane: {
+    look: 'alike',
+    same: 'Males and females look alike; the male is larger.',
+    life: 'Pairs trumpet in duet — and it is the female who starts.',
+    sing: 'both',
+  },
+  wallcreeper: {
+    look: 'alike',
+    same: 'In winter both have a pale throat. In the breeding season the male\'s throat turns black, while the female\'s stays mostly pale.',
+    life: 'She builds the nest and incubates, fed by her mate. Both sexes sing.',
+    incub: 'f', mate: true, sing: 'both',
+  },
+  spoonbill: {
+    look: 'alike',
+    same: 'Males and females look alike; the male is larger, with a longer bill.',
+    sing: 'both',
+  },
+  seaeagle: {
+    look: 'alike',
+    same: 'Males and females look alike, but she can be a quarter heavier — and her calls are deeper.',
+    sing: 'both',
+  },
+  rosystarling: {
+    look: 'subtle',
+    m: 'Glossy black and clean pink, with a long, shaggy crest.',
+    f: 'Duller, with a shorter crest and a less clear-cut border between the pink and the black.',
+    sing: 'both',
+    fcrest: 'sweptShort',
+    fem: { c: '#2e2a2e', n: '#2e2a2e', f: '#2e2a2e', m: '#2e2a2e', i: '#2e2a2e', t: '#2e2a2e', r: '#e0b8b4', s: '#e0b8b4', z: '#e0b8b4', y: '#e4c0bc', k: '#dcb0ac', u: '#dcb0ac', w: '#2e2a34' },
+  },
+};
+
+const sexWord = (sx) => (sx === 'm' ? 'male' : sx === 'f' ? 'female' : 'young');
+const SEX_LOOK_LABEL = { clear: 'Easy to tell apart', subtle: 'Tricky to tell apart', alike: 'Males and females look alike' };
+
+// Can you tell this bird's sex by looking at it?
+function canSex(spId) { const s = SEXES[spId]; return !!s && s.look !== 'alike'; }
+
+// Which sprite to draw for a bird of this sex ('m', 'f' or 'j' for a youngster) in this season:
+// '' the male (the species' own palette), 'f' the female, 'e' a male in eclipse, 'j' a youngster
+function sexVariant(spId, sex, season) {
+  const s = SEXES[spId];
+  if (!s) return '';
+  if (sex === 'j') return s.juv ? 'j' : sexVariant(spId, 'f', season) || sexVariant(spId, 'm', season);
+  if (sex === 'f') return s.fem || s.fcrest || (s.mods && s.mods.f) ? 'f' : '';
+  if (s.eclipse && season != null && s.eclipse.s.includes(season)) return 'e';
+  return s.mal || (s.mods && s.mods.m) ? 'm' : '';
+}
+
+const _night = (clock) => clock >= 20 * 60 + 30 || clock < 5 * 60 + 40;
+
+// The one parent of a penduline tit brood: usually the female
+function oneParent(nestId) { return hashf(nestId, 77, 3) < 0.7 ? 'f' : 'm'; }
+
+// Who is on the eggs now (clock in game minutes since midnight)
+function sitterSex(spId, clock, nestId) {
+  const s = SEXES[spId] || {};
+  const inc = s.incub || 'both';
+  if (inc === 'one') return oneParent(nestId);
+  if (inc === 'f') return 'f';
+  if (s.mshift) return s.mshift.some(([a, b]) => clock >= a && clock < b) ? 'm' : 'f';
+  if (_night(clock) && s.night) return s.night;
+  // by day: shifts of two game hours in turns, or every fourth turn for the male if she does most
+  const shift = Math.floor((clock + (nestId % 4) * 30) / 120);
+  if (inc === 'fm') return shift % 4 === 1 ? 'm' : 'f';
+  return shift % 2 ? 'm' : 'f';
+}
+
+// What a bird of this sex sings or calls: the species' song, the female's own call, or nothing
+function songFor(spId, sex) {
+  if (sex === 'j') return null;
+  const s = SEXES[spId];
+  if (!s || !sex) return spId;
+  if (sex === 'f' && s.fsong) return s.fsong;
+  if (s.sing === 'm') return sex === 'm' ? spId : null;
+  if (s.sing === 'f') return sex === 'f' ? spId : null;
+  return spId;
+}
+
+// A line for the nest screen: who is keeping the eggs warm, or who brings the food
+function eggsLine(spId) {
+  const s = SEXES[spId] || {};
+  if (s.eggs) return s.eggs;
+  switch (s.incub) {
+    case 'f': return s.mate ? 'She keeps them warm, and he brings her food.' : 'She keeps them warm on her own.';
+    case 'fm': return s.mshift ? 'She keeps them warm; he takes over at dawn and dusk.' : 'She does most of the sitting; he takes a turn now and then.';
+    case 'one': return 'Only one parent stays to keep them warm.';
+    default: return s.night ? 'The parents take turns — ' + (s.night === 'm' ? 'he' : 'she') + ' sits through the night.' : 'The parents take turns keeping them warm.';
+  }
+}
+function chicksLine(spId) {
+  const s = SEXES[spId] || {};
+  if (s.chicks) return s.chicks;
+  switch (s.feed) {
+    case 'f': return 'The mother brings nearly all the food.';
+    case 'mf': return 'At first he brings the food while she keeps them warm; later both feed them.';
+    case 'one': return 'One parent raises them alone.';
+    case 'self': return s.care === 'f' ? 'They find their own food; their mother keeps watch.' : 'They find their own food while the parents keep watch.';
+    default: return 'Both parents bring food all day.';
+  }
+}
+
 // ---- js/data/npcs.js ----
 // NPCs, their lines, letters and the tutorial.
 
@@ -2799,7 +3530,7 @@ const LANDMARK_REWARD = 25;
 
 const XP = {
   observe: 4, firstSight: 15, clue: 10, blueprint: 20, build: 15, hatch: 10, fledge: 30, newSpecies: 100,
-  quest: 50, landmark: 30, rare: 40, board: 20, gift: 5, badge: 40, heart: 15,
+  quest: 50, landmark: 30, rare: 40, board: 20, gift: 5, badge: 40, heart: 15, pair: 10,
 };
 function xpForLevel(l) { return 60 + 40 * l; } // XP needed to go from level l to l + 1
 const MAX_LEVEL = 15;
@@ -2845,6 +3576,7 @@ const BADGES = [
   { id: 'friend', name: 'Best Friends', desc: 'Become best friends (5 hearts) with a villager.', s: 'bestFriends', n: 1 },
   { id: 'gardener', name: 'Green Thumb', desc: 'Plant 25 trees, shrubs or flowers.', s: 'planted', n: 25 },
   { id: 'rare', name: 'Rare Sighting', desc: 'Spot 3 rare visiting birds.', s: 'rare', n: 3 },
+  { id: 'pairs', name: 'Telling Them Apart', desc: 'See both the male and the female of 12 birds whose sexes look different.', s: 'pairs', n: 12 },
   { id: 'gatherer', name: 'Magpie', desc: 'Gather 500 nest materials.', s: 'gathered', n: 500 },
   { id: 'board', name: 'Helping Hand', desc: 'Fill 10 notice-board requests.', s: 'board', n: 10 },
   { id: 'year', name: 'Four Seasons', desc: 'Spend a whole year in the valley.', s: 'days', n: 28 },
@@ -3742,8 +4474,16 @@ function flockPos(fl, min) {
 function tutorialStep(S) { const s = TUTORIAL[S.quest]; return s ? s.id : ''; }
 
 // Progress toward a badge (BADGES[].s); bestFriend() says whether someone is best friends with a villager
+// Birds seen both as a male and as a female (counting only those whose sexes look different)
+function pairsSeen(S) {
+  const all = (S.stats && S.stats.sexes) || {};
+  let n = 0;
+  for (const id in all) if (all[id] === 3 && canSex(id)) n++;
+  return n;
+}
 function badgeStat(S, k, bestFriend) {
   if (k === 'species') return nestedCount(S);
+  if (k === 'pairs') return pairsSeen(S);
   if (k === 'landmarks') return Object.keys(S.found || {}).length;
   if (k === 'nightSpecies') return ((S.stats && S.stats.nightList) || []).length;
   if (k === 'festGold') return festGoldCount(S.festLog);
@@ -4634,6 +5374,7 @@ class World {
       case 'buy': return this.actBuy(p, m);
       case 'sell': return this.actSell(p, m);
       case 'obs': return this.actObserve(p, m);
+      case 'sexobs': return this.actSexSeen(p, m);
       case 'flock': return this.actFlock(p, m);
       case 'talk': return this.actTalk(p, m);
       case 'opt': return this.actOpt(p, m);
@@ -4985,6 +5726,7 @@ class World {
     if (fa) this.festCount(p, fa, sp.id, 1, sp.name);
     if (sp.night) { const nl = this.stats.nightList || (this.stats.nightList = []); if (!nl.includes(sp.id)) nl.push(sp.id); }
     this.bumpStat('observed');
+    if (visiting || sp.ambient || this.rare === sp.id) this._recordSex(p, sp, m.sx);
     if (sp.rare) return this._observeRare(p, sp);
     for (const q of QUESTS) {
       const st = this.side[q.id];
@@ -5006,6 +5748,29 @@ class World {
     } else {
       this.toast(p, 'It flew off before you got a good look. Try again tomorrow!', '');
     }
+  }
+
+  // A good enough look to tell a male from a female (only where their plumage differs)
+  _recordSex(p, sp, sx) {
+    if ((sx !== 'm' && sx !== 'f') || !canSex(sp.id)) return;
+    const all = this.stats.sexes || (this.stats.sexes = {});
+    const bit = sx === 'm' ? 1 : 2, had = all[sp.id] || 0;
+    if (had & bit) return;
+    all[sp.id] = had | bit;
+    this.ev('stats', this.stats);
+    const page = !sp.ambient && !sp.rare;
+    if (all[sp.id] === 3) {
+      this.toast(p, 'You have now seen both the male and the female ' + sp.name + (page ? ' — compare them in your journal!' : '!'), 'star');
+      this.addXP(p, XP.pair, 'pair');
+      this.checkBadges();
+    } else if (Object.keys(all).length === 1) {
+      this.toast(p, 'That was a ' + (sx === 'm' ? 'male' : 'female') + '! In many birds the sexes look different' + (page ? ' — the Pair page in your journal shows both.' : '.'), 'binoculars');
+    }
+  }
+  // Common birds are watched without telling the host, unless you can see what sex they are
+  actSexSeen(p, m) {
+    const sp = SPECIES_BY_ID[m.sp];
+    if (sp && sp.ambient) this._recordSex(p, sp, m.sx);
   }
 
   giveHint(spId, src, p) {
@@ -5744,7 +6509,7 @@ class World {
       if (c.length && Math.random() < 0.85) {
         const n = pick(c);
         n.cu = 1;
-        sum.push(['star', 'A Common Cuckoo secretly laid an egg in a Reed Warbler nest!']);
+        sum.push(['star', 'A female Common Cuckoo secretly laid an egg in a Reed Warbler nest!']);
       }
     }
   }
@@ -6302,6 +7067,8 @@ const GLYPHS = {
   '♥': '...../.#.#./#####/#####/.###./..#..',
   '♪': '..##./..#.#/..#../..#../.##../###../.#...',
   '♡': '...../.#.#./#.#.#/#...#/.#.#./..#..',
+  '♂': '...###/....##/.###.#/#...#./#...#./#...#./.###..',
+  '♀': '.###./#...#/#...#/#...#/.###./..#../#####/..#..',
   '•': '.../.../.../.#./###/.#.',
   '…': '...../...../...../...../...../...../#.#.#',
   '·': './././#',
@@ -7723,8 +8490,8 @@ function shadeOutline(px, outlineHex, amount) {
 
 const BIRD_KEYS = 'cnfmEibtrszykwxpaulgh';
 
-function birdPalette(sp) {
-  const c = sp.col, pal = {};
+function birdPalette(c) {
+  const pal = {};
   for (const k of BIRD_KEYS) pal[k] = c[k] || c.k;
   pal.E = c.E || '#121218';
   if (!c.i) pal.i = c.f;
@@ -7738,6 +8505,8 @@ const CRESTS = {
   wisp: [[0, -1, 'c'], [-1, -2, 'c'], [-2, -2, 'c'], [-3, -3, 'c']],                                    // lapwing
   fan: [[-1, -1, 'c'], [0, -1, 'c'], [1, -1, 'c'], [2, -1, 'c'], [-1, -2, 'g'], [1, -2, 'g'], [3, -2, 'g'], [0, -2, 'c'], [2, -2, 'c']], // hoopoe
   swept: [[0, -1, 'c'], [-1, -1, 'c'], [-2, 0, 'c'], [-1, -2, 'c']],                                    // waxwing
+  wispShort: [[0, -1, 'c'], [-1, -2, 'c'], [-2, -2, 'c']],                                               // female lapwing
+  sweptShort: [[0, -1, 'c'], [-1, -1, 'c']],                                                              // female rosy starling
 };
 function applyCrest(rows, kind) {
   const shape = CRESTS[kind];
@@ -7753,15 +8522,71 @@ function applyCrest(rows, kind) {
   return g.map((r) => r.join(''));
 }
 
-// Build all frames for one species: {perch, peck, fly1, fly2, hop} plus mirrored *_L
-function buildBirdSprites(sp) {
+// Little pixel changes that tell the sexes apart (named in js/data/sexes.js). Each works on one frame,
+// given as a grid of region letters, and finds its spot from the template's own features.
+const _at = (g, x, y) => (y >= 0 && y < g.length && x >= 0 && x < g[y].length ? g[y][x] : null);
+const _set = (g, x, y, ch, only) => { const c = _at(g, x, y); if (c !== null && (!only || only.includes(c))) g[y][x] = ch; };
+const _first = (g, ch) => { for (let y = 0; y < g.length; y++) { const x = g[y].indexOf(ch); if (x >= 0) return [x, y]; } return null; };
+const _rowOf = (g, ch, last) => { for (let i = 0; i < g.length; i++) { const y = last ? g.length - 1 - i : i; if (g[y].includes(ch)) return y; } return -1; };
+const _xs = (g, y, ch) => g[y].map((c, i) => (c === ch ? i : -1)).filter((i) => i >= 0);
+const SEX_MODS = {
+  // the cob's bigger black knob above the bill
+  knob(g) { const p = _first(g, 'g'); if (p) _set(g, p[0] + 1, p[1] - 1, 'g', '.c'); },
+  // the drake's curled black tail feathers
+  curl(g, f) { if (f.startsWith('fly')) return; const p = _first(g, 'u'); if (p) { _set(g, p[0] + 1, p[1] - 1, 'a', '.'); _set(g, p[0] + 2, p[1] - 2, 'a', '.'); } },
+  // shorter tail streamers: drop the outermost tips
+  shortStreamers(g, f) {
+    if (f.startsWith('fly')) { for (const r of g) if (r[0] === 'a') r[0] = '.'; return; }
+    const y = _rowOf(g, 'a', true); if (y >= 0) for (const x of _xs(g, y, 'a')) g[y][x] = '.';
+  },
+  // the belly stripe widening between the legs, or stopping short
+  stripeWide(g) { const y = _rowOf(g, 's', true); if (y >= 0) _set(g, _xs(g, y, 's')[0] - 1, y, 's', 'y'); },
+  stripeShort(g) { const y = _rowOf(g, 's', true); if (y >= 0) for (const x of _xs(g, y, 's')) g[y][x] = 'y'; },
+  // red reaching behind the eye
+  redBehindEye(g) { for (let y = 0; y < g.length; y++) { const x = g[y].indexOf('E'); if (x > 0 && g[y][x - 1] === 'm') g[y][x - 1] = 'g'; } },
+  // an orange-red lower mandible with a dark tip
+  redMandible(g) { const y = _rowOf(g, 'b', true); if (y < 0) return; const xs = _xs(g, y, 'b'); for (const x of xs.slice(0, -1)) g[y][x] = 'g'; },
+  // an orange glow in the middle of the crown stripe
+  orangeCrown(g) { const y = _rowOf(g, 'c'); if (y < 0) return; const xs = _xs(g, y, 'c'); g[y][xs[xs.length >> 1]] = 'z'; },
+  // a red centre to the black moustache
+  redMoustache(g) { const y = _rowOf(g, 'm'); if (y < 0) return; const xs = _xs(g, y, 'm'); g[y][xs[xs.length >> 1]] = 'c'; },
+  // a white forehead above the bill
+  forehead(g) { const y = _rowOf(g, 'E') - 1; if (y < 0) return; const xs = _xs(g, y, 'c'); if (xs.length) g[y][xs[xs.length - 1]] = 'z'; },
+  // the coloured base of the bill
+  billBase(g) { const y = _rowOf(g, 'b'); if (y >= 0) g[y][_xs(g, y, 'b')[0]] = 'h'; },
+  // white spots near the wing tips and white tail corners (the cuckoo template)
+  nightjarWhite(g, f) {
+    const spots = { perch: [[0, 13], [1, 13], [10, 12]], peck: [[0, 13], [1, 13], [10, 12]], fly1: [[0, 6], [0, 8], [8, 2]], fly2: [[0, 6], [0, 8], [7, 11]] }[f] || [];
+    for (const [x, y] of spots) _set(g, x, y, 'g', 'ap');
+  },
+};
+function applySexMods(rows, mods, frame) {
+  const g = rows.map((r) => r.split(''));
+  for (const k of mods) SEX_MODS[k](g, frame);
+  return g.map((r) => r.join(''));
+}
+
+// The colours, crest and pixel changes of one look of a species: v = '' (its own palette), 'm' male,
+// 'f' female, 'e' a male in eclipse plumage, 'j' a youngster (see sexVariant in js/data/sexes.js)
+function birdLook(sp, v) {
+  const s = v && typeof SEXES !== 'undefined' ? SEXES[sp.id] : null;
+  if (!s) return { col: sp.col, crest: sp.crest, mods: null };
+  if (v === 'e') return { col: Object.assign({}, sp.col, s.fem, s.eclipse.col), crest: sp.crest, mods: null };
+  if (v === 'j') return { col: Object.assign({}, sp.col, s.juv), crest: sp.crest, mods: null };
+  const fem = v === 'f';
+  return { col: Object.assign({}, sp.col, fem ? s.fem : s.mal), crest: fem && s.fcrest ? s.fcrest : sp.crest, mods: (s.mods && s.mods[v]) || null };
+}
+
+// Build all frames for one look of a species: {perch, peck, fly1, fly2, hop} plus mirrored *_L
+function buildBirdSprites(sp, v) {
   const T = BIRD_T[sp.body];
-  const pal = birdPalette(sp);
+  const look = birdLook(sp, v);
+  const pal = birdPalette(look.col);
   const out = { w: T.w + 2, h: T.h + 2, ax: T.ax + 1, ay: T.ay + 1 };
   for (const name of ['perch', 'peck', 'fly1', 'fly2']) {
     let rows = T[name];
     if (sp.body === 'small' || sp.body === 'longtail') rows = applyBeak(rows, sp.beak);
-    if (sp.crest && name !== 'fly2') rows = applyCrest(rows, sp.crest);
+    if (look.crest && name !== 'fly2') rows = applyCrest(rows, look.crest);
     if (sp.tufts && sp.body === 'owl' && (name === 'perch' || name === 'peck')) {
       // ear tufts above the head
       const g = rows.map((r) => r.split(''));
@@ -7774,8 +8599,9 @@ function buildBirdSprites(sp) {
         rows = g.map((r) => r.join(''));
       }
     }
+    if (look.mods) rows = applySexMods(rows, look.mods, name);
     const px = Pix.rows(rows, pal).pad(1, 1, 1, 1);
-    shadeOutline(px, sp.col.o || '#1d1a2b', 0.62);
+    shadeOutline(px, look.col.o || '#1d1a2b', 0.62);
     out[name] = px;
     out[name + '_L'] = px.flipped();
   }
@@ -11506,11 +12332,14 @@ const SPR = {
     return s;
   },
 
-  bird(spId) {
-    const key = 'bird:' + spId;
+  // v: which look ('' the species' own palette, 'm', 'f', 'e' eclipse, 'j' young — see sexVariant);
+  // left out, the male
+  bird(spId, v) {
+    if (v == null) v = sexVariant(spId, 'm');
+    const key = 'bird:' + spId + (v ? ':' + v : '');
     let s = this.cache.get(key);
     if (!s) {
-      const b = buildBirdSprites(SPECIES_BY_ID[spId]);
+      const b = buildBirdSprites(SPECIES_BY_ID[spId], v);
       s = { w: b.w, h: b.h, ax: b.ax, ay: b.ay, fw: b.fw, fh: b.fh, px: b };
       for (const k of ['perch', 'peck', 'fly1', 'fly2', 'hop']) { s[k] = b[k].canvas(); s[k + '_L'] = b[k + '_L'].canvas(); }
       this.cache.set(key, s);
@@ -13032,6 +13861,9 @@ const Audio2 = {
       case 'sparrow': for (let i = 0; i < 5; i++) { const f = 3200 + R() * 600; T(i * 0.22, f, f * 0.85, 0.08, 0.06, 'triangle'); } break;
       case 'starling': { let k = 0; for (let i = 0; i < 10; i++) { const r = R(); if (r < 0.3) this.noise(d, t + k, 0.05, 0.06, 'bandpass', 3000 + R() * 2000, 0, 6); else T(k, 1500 + R() * 4000, 1500 + R() * 4000, 0.1 + R() * 0.15, 0.05); k += 0.14 + R() * 0.1; } break; }
       case 'magpie': for (let i = 0; i < 6; i++) { this.noise(d, t + i * 0.11, 0.07, 0.16, 'bandpass', 1900, 1500, 2.5); this.tone(d, t + i * 0.11, 900, 700, 0.06, 0.04, 'sawtooth'); } break;
+      // the females' own calls (js/data/sexes.js: fsong)
+      case 'cuckooF': for (let i = 0; i < 14; i++) { const f = 1500 - i * 18 + R() * 80; T(i * 0.07, f, f * 0.82, 0.05, 0.07 - i * 0.002, 'sine'); } break; // the bubbling call
+      case 'tawnyF': T(0, 1250, 1450, 0.07, 0.09, 'triangle'); T(0.1, 1450, 2050, 0.17, 0.11, 'triangle'); this.noise(d, t + 0.1, 0.17, 0.03, 'bandpass', 1900, 1900, 3); break; // "ke-wick"
       default: T(0, 4000, 3500, 0.1, 0.05);
     }
   },
@@ -13489,7 +14321,8 @@ class FX {
 
 // ---- js/client/birds.js ----
 // Living birds: visitors (clue birds), residents and nesting parents. Purely cosmetic and
-// simulated on each client; only "observe" is sent to the host.
+// simulated on each client; only "observe" is sent to the host. Every bird is a male or a female (or
+// a youngster), and at the nest each parent does what its sex really does (see js/data/sexes.js).
 
 const BIRD_PREFS = {
   blackbird: { ground: 6, shrub: 3, tree: 2, bath: 3 },
@@ -13619,8 +14452,9 @@ function nestAnchor(S, n) {
 const ACTIVE_NEST = { pair: 1, eggs: 1, chicks: 1, fledged: 1, lining: 1, cock: 1 };
 
 class BirdAgent {
-  constructor(sp, role) {
+  constructor(sp, role, sex) {
     this.sp = sp; this.role = role;
+    this.sex = sex || (Math.random() < 0.5 ? 'm' : 'f');
     this.x = 0; this.y = 0; this.z = 0; this.sortY = 0;
     this.state = 'idle';
     this.face = Math.random() < 0.5 ? 1 : -1;
@@ -13781,7 +14615,8 @@ class Birds {
       if (!sp || !sp.present.includes(season)) continue;
       const n = v.role === 'res' ? 2 : 1;
       for (let i = 0; i < n; i++) {
-        const a = new BirdAgent(v.sp, v.role === 'lead' ? 'lead' : v.role);
+        // a resident pair is a male and a female
+        const a = new BirdAgent(v.sp, v.role === 'lead' ? 'lead' : v.role, n === 2 ? (i ? 'f' : 'm') : null);
         a.zone = sp.zone;
         if (!this._placeAt(a, this.pickPerch(v.sp, sp.zone))) continue;
         this.agents.push(a);
@@ -13807,16 +14642,16 @@ class Birds {
     for (const n of active.values()) {
       const mine = this.agents.filter((a) => a.nest === n.id);
       const want = this._wantAgents(n);
-      const sig = n.st + ':' + (n.ch || 0) + ':' + (n.cu || 0);
+      const sig = n.st + ':' + (n.ch || 0) + ':' + (n.cu || 0) + (this._brooding(n) ? ':b' : '');
       if (mine.length === want.length && mine.every((a) => a.nestSig === sig)) continue;
       // respawn the nest's agents for the new stage
       this.agents = this.agents.filter((a) => a.nest !== n.id);
       const anc = nestAnchor(S, n);
       want.forEach((w, i) => {
-        const a = new BirdAgent(w.sp, w.role);
+        const a = new BirdAgent(w.sp, w.role, w.sex);
         a.nest = n.id; a.nestSig = sig; a.job = w.job; a.zone = SPECIES_BY_ID[n.kind].zone;
         a.anchor = anc;
-        if (w.job === 'sit') { a.state = 'sit'; a.x = anc.x; a.y = anc.y; a.z = anc.z; a.sortY = anc.sortY; a.hidden = !!(anc.box || anc.hole); }
+        if (w.job === 'sit' || w.job === 'brood') { a.state = 'sit'; a.x = anc.x; a.y = anc.y; a.z = anc.z; a.sortY = anc.sortY; a.hidden = !!(anc.box || anc.hole); }
         else if (w.job === 'duckling') {
           const water = this._nearestWater(anc.x, anc.y);
           a.state = 'swim'; a.x = water.x + (i + 1) * 6; a.y = water.y + 2; a.z = 0; a.sortY = a.y; a.follow = true;
@@ -13832,28 +14667,49 @@ class Birds {
     for (const a of this.agents) if (a.job === 'duckling') a.mother = this.agents.find((b) => b.nest === a.nest && b.job === 'mother');
   }
 
+  // Who is at the nest at each stage, and doing what — by the species' real family life
   _wantAgents(n) {
-    const sp = n.kind;
+    const sp = n.kind, sx = SEXES[sp] || {}, spec = SPECIES_BY_ID[sp];
     const out = [];
+    const add = (job, sex, role) => out.push({ sp, role: role || 'parent', job, sex });
+    const other = (sex) => (sex === 'm' ? 'f' : 'm');
+    const alone = sx.incub === 'one' ? oneParent(n.id) : sx.care === 'f' ? 'f' : null; // a lone parent, if any
     switch (n.st) {
-      case 'cock': out.push({ sp, role: 'parent', job: 'sing' }); break;
-      case 'lining': out.push({ sp, role: 'parent', job: 'court' }, { sp, role: 'parent', job: 'court' }); break;
-      case 'pair': out.push({ sp, role: 'parent', job: 'court' }, { sp, role: 'parent', job: 'court' }); break;
-      case 'eggs': out.push({ sp, role: 'parent', job: 'sit' }, { sp, role: 'parent', job: 'guard' }); break;
+      case 'cock': add('sing', 'm'); break;                 // the male sings by his cock nests
+      case 'lining': case 'pair': add('court', 'm'); add('court', 'f'); break;
+      case 'eggs': {
+        const sit = alone || sitterSex(sp, this.S.clock(), n.id);
+        add('sit', sit);
+        if (!alone) add('guard', other(sit));                 // the mate stays near (and may bring food)
+        break;
+      }
       case 'chicks':
         if (sp === 'mallard') {
-          out.push({ sp, role: 'parent', job: 'mother' });
-          for (let i = 0; i < Math.min(6, n.ch || 4); i++) out.push({ sp, role: 'duckling', job: 'duckling' });
-        } else { out.push({ sp, role: 'parent', job: 'feed' }, { sp, role: 'parent', job: 'feed' }); }
+          add('mother', 'f');
+          for (let i = 0; i < Math.min(6, n.ch || 4); i++) out.push({ sp, role: 'duckling', job: 'duckling', sex: 'j' });
+        } else if (spec.precocial) {
+          // the chicks leave the nest soon and find their food nearby: the parents keep watch
+          if (alone) add('guard', alone); else { add('guard', 'm'); add('guard', 'f'); }
+        } else if (alone) add('feed', alone);
+        else if (sx.feed === 'f') { add('feed', 'f'); add('guard', 'm'); }
+        else if (this._brooding(n)) { add('feed', 'm'); add('brood', 'f'); }
+        else { add('feed', 'm'); add('feed', 'f'); }
         break;
       case 'fledged': {
         const kid = n.cu ? 'cuckoo' : sp;
-        out.push({ sp, role: 'family', job: 'family' }, { sp, role: 'family', job: 'family' });
-        for (let i = 0; i < Math.min(3, n.cu ? 1 : (n.ch || 3)); i++) out.push({ sp: kid, role: 'family', job: 'family' });
+        if (alone && !n.cu) add('family', alone, 'family');
+        else { add('family', 'm', 'family'); add('family', 'f', 'family'); }
+        for (let i = 0; i < Math.min(3, n.cu ? 1 : (n.ch || 3)); i++) out.push({ sp: kid, role: 'family', job: 'family', sex: 'j' });
         break;
       }
     }
     return out;
+  }
+
+  // Raptors and owls: while the chicks are small she keeps them warm and he brings all the food
+  _brooding(n) {
+    const sx = SEXES[n.kind];
+    return n.st === 'chicks' && !!sx && sx.feed === 'mf' && (n.t || 0) < Math.max(2, Math.round(SPECIES_BY_ID[n.kind].nestling / 3));
   }
 
   _nearPerch(n, anc, i) {
@@ -13891,6 +14747,8 @@ class Birds {
     const chorus = m < 9 * 60 ? 2.5 : m > 18 * 60 ? 1.4 : 0.6;
     this.candT += dt;
     if (this.candT > 30000) { this.candT = 0; this.cands.clear(); }
+    this.shiftT = (this.shiftT || 0) - dt;
+    if (this.shiftT <= 0) { this.shiftT = 1000; this._shifts(m); }
     for (const a of this.agents) {
       const asleep = SPECIES_BY_ID[a.sp].night ? !this.isDusk() && !night : night;
       a.anim += dt;
@@ -13911,6 +14769,37 @@ class Birds {
     }
   }
 
+  // Incubation shifts: when it's the other parent's turn on the eggs, it flies in and takes over
+  _shifts(clock) {
+    const S = this.S;
+    for (const a of this.agents) {
+      if (a.job !== 'sit' || a.flight) continue;
+      const n = S.objs.get(a.nest);
+      if (!n || n.st !== 'eggs') continue;
+      const want = sitterSex(a.sp, clock, n.id);
+      if (want === a.sex) continue;
+      const mate = this.agents.find((b) => b.nest === a.nest && b.job === 'guard' && b.sex === want);
+      if (!mate || mate.state === 'fly' || mate.observed) continue;
+      mate.atNest = false;
+      this._toNest(mate, n, true, () => {
+        // the newcomer settles on the eggs; the other one leaves
+        const anc = mate.anchor;
+        mate.job = 'sit'; mate.state = 'sit'; mate.x = anc.x; mate.y = anc.y; mate.z = anc.z; mate.sortY = anc.sortY;
+        mate.hidden = !!(anc.box || anc.hole); mate.face = Math.random() < 0.5 ? 1 : -1;
+        if (a.job !== 'sit') return;
+        a.job = 'guard'; a.state = 'idle'; a.hidden = false; a.atNest = false;
+        this.flyTo(a, this._nearPerch(n, anc, 0), 85);
+      });
+    }
+  }
+
+  // Fly to the nest itself; onLand runs on arrival
+  _toNest(a, n, sit, onLand) {
+    const anc = a.anchor = nestAnchor(this.S, n);
+    this.flyTo(a, { kind: 'nest', x: anc.x + (sit ? 0 : Math.random() < 0.5 ? -3 : 3), y: anc.y, z: anc.z + 2, sortY: anc.sortY + 0.5 }, 90);
+    a.onLand = onLand;
+  }
+
   // People moving close by scare a bird off (and the rest of its flock with it)
   _flee(a) {
     const S = this.S;
@@ -13918,7 +14807,7 @@ class Birds {
       if (p.sleep) continue;
       const r = p.m ? (p.pid === S.me && this.game.perk('quiet') ? 15 : 26) : 12;
       const close = dist2(p.x, p.y, a.x, a.y) < r * r;
-      if (!close || a.observed || a.job === 'sit') continue;
+      if (!close || a.observed || a.job === 'sit' || a.job === 'brood') continue;
       const np = a.nest ? this._nearPerch(S.objs.get(a.nest) || { kind: a.sp }, a.anchor, 0) : this.pickPerch(a.sp, a.zone);
       this.flyTo(a, np, 95);
       Audio2.sfx('rustle', a.x, a.y);
@@ -13933,15 +14822,18 @@ class Birds {
     }
   }
 
-  // Songs: more at dawn and dusk, less in the rain, often while courting; heard when you're near
+  // Songs: more at dawn and dusk, less in the rain, often while courting; heard when you're near.
+  // Only the sex that really sings does (in most songbirds, the male); some females have a call of their own.
   _sing(a, dt, chorus) {
     if (!(a.state === 'idle' || a.state === 'circle' || a.state === 'swim' || a.job === 'sing')) return;
     a.songT -= dt * (a.job === 'sing' || a.job === 'court' ? 2 : chorus) * (this.S.weather === 'rain' ? 0.4 : 1);
     if (a.songT > 0) return;
     a.songT = 9000 + Math.random() * 16000;
+    const song = songFor(a.sp, a.sex);
+    if (!song) return;
     const me = this.game.me;
     if (me && dist2(me.x, me.y, a.x, a.y) < 280 * 280) {
-      Audio2.song(a.sp, a.x, a.y - a.z);
+      Audio2.song(song, a.x, a.y - a.z);
       this.game.fx.burst('note', a.x + a.face * 4, a.y - a.z - 10, 1);
     }
   }
@@ -14043,19 +14935,38 @@ class Birds {
           p.kind = p.kind === 'water' ? 'ground' : p.kind;
           this.flyTo(a, p, 90);
         } else {
-          this.flyTo(a, { kind: 'nest', x: anc.x + (Math.random() < 0.5 ? -3 : 3), y: anc.y, z: anc.z + 2, sortY: anc.sortY + 0.5 }, 90);
-          a.onLand = () => {
+          this._toNest(a, n, false, () => {
             a.atNest = true; a.timer = 1200 + Math.random() * 1500;
             if (anc.box || anc.hole) a.hidden = true;
             Audio2.sfx('chirps', anc.x, anc.y - anc.z);
             this.game.beg(n.id);
-          };
+          });
           return;
         }
         a.timer = 2500 + Math.random() * 4000;
         break;
       }
-      case 'guard': case 'court': case 'sing': case 'family': {
+      case 'guard': {
+        // a male that feeds his sitting mate flies in with food now and then
+        const sx = SEXES[a.sp] || {};
+        const sitter = n.st === 'eggs' && this.agents.find((b) => b.nest === a.nest && b.job === 'sit');
+        if (a.atNest) {
+          a.atNest = false;
+          this.flyTo(a, this._nearPerch(n, anc, 0), 85);
+        } else if (sx.mate && sitter && sitter.sex === 'f' && a.sex === 'm' && Math.random() < 0.4) {
+          this._toNest(a, n, false, () => {
+            a.atNest = true; a.timer = 1000 + Math.random() * 1200;
+            if (anc.box || anc.hole) a.hidden = true;
+            Audio2.sfx('chirps', anc.x, anc.y - anc.z);
+          });
+          return;
+        } else {
+          const p = Math.random() < 0.5 ? this._nearPerch(n, anc, Math.random() < 0.5 ? 0 : 1) : this.pickPerch(a.sp, a.zone, anc);
+          if (p) this.flyTo(a, p, 75);
+        }
+        break;
+      }
+      case 'court': case 'sing': case 'family': {
         const p = Math.random() < 0.5 ? this._nearPerch(n, anc, Math.random() < 0.5 ? 0 : 1) : this.pickPerch(a.sp, a.zone, anc);
         if (p) this.flyTo(a, p, 75);
         if (a.job === 'court' && Math.random() < 0.5) this.game.fx.burst('heart', anc.x, anc.y - anc.z - 6, 1);
@@ -14083,7 +14994,7 @@ class Birds {
   }
 
   sprite(a) {
-    const s = SPR.bird(a.sp);
+    const s = SPR.bird(a.sp, sexVariant(a.sp, a.sex, this.S.time.season));
     let f = a.state === 'fly' || a.state === 'circle' ? ((a.anim % 260) < 130 ? 'fly1' : 'fly2') : a.frame || 'perch';
     if (a.sp === 'barnowl' && (a.state === 'fly' || a.state === 'circle')) f = (a.anim % 700) < 350 ? 'fly1' : 'fly2';
     if (a.hopT > 0) f = 'hop';
@@ -14215,8 +15126,10 @@ class Renderer {
     const key = season + (last ? '+' : '');
     if (this.artKey !== key) {
       const q = [], seasons = last ? [season, (season + 1) % 4] : [season];
-      for (const sp of SPECIES) q.push(() => { SPR.bird(sp.id); SPR.egg(sp.id); });
-      for (const sp of AMBIENT.concat(RARE)) q.push(() => SPR.bird(sp.id));
+      // every look of every bird: male, female, eclipse and young
+      const looks = (id) => { const v = new Set([sexVariant(id, 'm'), sexVariant(id, 'f'), sexVariant(id, 'm', season), sexVariant(id, 'j')]); for (const k of v) SPR.bird(id, k); };
+      for (const sp of SPECIES) q.push(() => { looks(sp.id); SPR.egg(sp.id); });
+      for (const sp of AMBIENT.concat(RARE)) q.push(() => looks(sp.id));
       for (const k in NPCS) for (let d = 0; d < 4; d++) q.push(() => { for (let f = 0; f < 3; f++) SPR.person(k, NPC_LOOKS[k], d, f); });
       for (const se of seasons) {
         q.push(() => SPR.tufts(se));
@@ -14756,7 +15669,10 @@ class Renderer {
       // occupied boxes: a head peeks out now and then
       if (n.st === 'eggs' || n.st === 'chicks' || n.st === 'pair') {
         if ((now / 1000 + n.id) % 9 < 1.4) {
-          const bs = SPR.bird(n.kind);
+          // whoever is inside: on eggs, the parent whose turn it is
+          const sx = SEXES[n.kind] || {};
+          const who = n.st === 'eggs' ? (sx.incub === 'one' ? oneParent(n.id) : sitterSex(n.kind, S.clock(), n.id)) : Math.floor(now / 9000 + n.id) % 2 ? 'm' : 'f';
+          const bs = SPR.bird(n.kind, sexVariant(n.kind, who, S.time.season));
           this._e(anc.sortY + 0.7, null, 0, 0).fn = (g, ox, oy) => {
             const img = bs.perch;
             const hx = anc.x - bs.ax - ox, hy = anc.y - anc.z - oy - 10;
@@ -14776,7 +15692,7 @@ class Renderer {
       const x = Math.round(anc.x) - ox, y = Math.round(anc.y - anc.z) - oy;
       if (n.st === 'old') g.globalAlpha = 0.75;
       if (sitter) {
-        const bs = SPR.bird(sitter.sp);
+        const bs = SPR.bird(sitter.sp, sexVariant(sitter.sp, sitter.sex, S.time.season));
         const img = sitter.face < 0 ? bs.perch_L : bs.perch;
         g.drawImage(img, x - (sitter.face < 0 ? bs.w - 1 - bs.ax : bs.ax), y - bs.ay + 3);
       }
@@ -15728,9 +16644,9 @@ class NestCam {
     this.cyc = -1;
   }
 
-  // a bird sprite with its feet at (x, y); frame: perch | peck | hop | fly
-  bird(spId, x, y, frame, face) {
-    const s = SPR.bird(spId), g = this.g;
+  // a bird sprite with its feet at (x, y); frame: perch | peck | hop | fly; sex: 'm', 'f' or 'j' (young)
+  bird(spId, x, y, frame, face, sex) {
+    const s = SPR.bird(spId, sexVariant(spId, sex || 'm', G.state.time.season)), g = this.g;
     if (frame === 'fly') {
       const f = Math.floor(this.t / 120) % 2 ? 'fly1' : 'fly2';
       g.drawImage(face < 0 ? s[f + '_L'] : s[f], Math.round(x - s.fw / 2), Math.round(y - s.fh / 2 - 4));
@@ -15838,23 +16754,33 @@ class NestCam {
       for (let k = 0; k < frontN; k++) put(k, frontN, by0 + 1, ew / 2);
       if (extra) { const ce = SPR.egg('cuckoo'); g.drawImage(ce.img, Math.round(cx + (back * (ew + 1)) / 2 + 1), Math.round(by0 - ce.h)); }
     };
+    // who is who: the real roles of the sexes (js/data/sexes.js)
+    const sx = SEXES[sp.id] || {}, now = S.clock();
+    const lone = sx.incub === 'one' ? oneParent(n.id) : sx.care === 'f' ? 'f' : null;
     switch (n.st) {
       case 'eggs': {
         const v = visit(11000, 4200, 5000, 10000, true);
+        const sitter = lone || sitterSex(sp.id, now, n.id);
         if (!(v.at)) eggsRow(Math.max(1, n.eggs || 1), sp.id, n.cu);
-        if (v.at) this.bird(sp.id, cx, sitY + Math.round(Math.sin(t / 700)), (t % 3000) < 400 ? 'peck' : 'perch', Math.floor(t / 11000) % 2 ? 1 : -1);
-        else if (!v.away) after.push(() => this.bird(sp.id, v.x, v.y, v.f, v.face));
+        if (v.at) this.bird(sp.id, cx, sitY + Math.round(Math.sin(t / 700)), (t % 3000) < 400 ? 'peck' : 'perch', Math.floor(t / 11000) % 2 ? 1 : -1, sitter);
+        else if (!v.away) after.push(() => this.bird(sp.id, v.x, v.y, v.f, v.face, sitter));
+        // he brings food to his sitting mate
+        if (sx.mate && sitter === 'f' && !lone) {
+          const m = visit(11000, 6000, 6700, 8300, false);
+          if (!m.away) after.push(() => this.bird(sp.id, m.x, m.y, m.at ? ((m.ph % 900) < 250 ? 'peck' : 'perch') : m.f, m.face, 'm'));
+        }
         break;
       }
       case 'chicks': {
         if (ctype === 'prec') {
           // precocial chicks run about near the nest; a parent keeps watch
           const k = Math.min(5, n.ch || 3);
+          const guard = lone || (Math.floor(t / 20000) % 2 ? 'm' : 'f');
           after.push(() => {
-            this.bird(sp.id, 18, CAM_H - 3, (t % 4000) < 600 ? 'peck' : 'perch', 1);
+            this.bird(sp.id, 18, CAM_H - 3, (t % 4000) < 600 ? 'peck' : 'perch', 1, guard);
             for (let i = 0; i < k; i++) {
-              const sx = Math.sin(t / 900 + i * 2.1), vx = Math.cos(t / 900 + i * 2.1);
-              this.runner(sp, 44 + i * 6 + sx * 7, CAM_H - 2 - (i % 2) * 2, vx >= 0 ? 1 : -1, ((t / 300 + i) % 7) < 1);
+              const sx2 = Math.sin(t / 900 + i * 2.1), vx = Math.cos(t / 900 + i * 2.1);
+              this.runner(sp, 44 + i * 6 + sx2 * 7, CAM_H - 2 - (i % 2) * 2, vx >= 0 ? 1 : -1, ((t / 300 + i) % 7) < 1);
             }
           });
           break;
@@ -15864,6 +16790,9 @@ class NestCam {
         const cyc = Math.floor(t / 7000);
         if (v.at && cyc !== this.cyc) { this.cyc = cyc; Audio2.sfx(ctype === 'owl' ? 'hiss' : ctype === 'fluff' ? 'peep' : 'cheep'); }
         const grow = clamp((n.t + 1) / (sp.nestling + 1), 0.1, 1);
+        // while small chicks of owls and raptors are brooded by their mother, the father brings the food
+        const brood = sx.feed === 'mf' && (n.t || 0) < Math.max(2, Math.round(sp.nestling / 3));
+        const feeder = lone || (brood ? 'm' : sx.feed === 'f' ? 'f' : cyc % 2 ? 'm' : 'f');
         const cbase = floor ? hy + 1 : lip + 2;
         // the cuckoo chick soon dwarfs its foster parents
         if (cu) this.chick('gape', { col: { k: '#7a5a40', y: '#a8846a' } }, cx - 1, cbase, Math.max(0.5, grow), beg, 1 + Math.sin(t / 80), 2);
@@ -15881,31 +16810,33 @@ class NestCam {
             }
           }
         }
-        if (!v.away) after.push(() => this.bird(sp.id, v.x, v.y, v.at ? (Math.floor(v.ph / 260) % 2 ? 'peck' : 'perch') : v.f, v.face));
+        if (brood && !cu) after.push(() => this.bird(sp.id, cx - hrx + 2, rimY + 1, (t % 3400) < 400 ? 'peck' : 'perch', 1, 'f'));
+        if (!v.away) after.push(() => this.bird(sp.id, v.x, v.y, v.at ? (Math.floor(v.ph / 260) % 2 ? 'peck' : 'perch') : v.f, v.face, cu ? (cyc % 2 ? 'm' : 'f') : feeder));
         break;
       }
       case 'pair': case 'lining': {
         after.push(() => {
           if (n.st === 'pair') {
-            this.bird(sp.id, cx - hrx - 3, rimY + Math.round(Math.sin(t / 400)), (t % 2600) < 300 ? 'peck' : 'perch', 1);
-            this.bird(sp.id, rimX, rimY + Math.round(Math.sin(t / 400 + 2)), (t % 3100) < 300 ? 'peck' : 'perch', -1);
+            this.bird(sp.id, cx - hrx - 3, rimY + Math.round(Math.sin(t / 400)), (t % 2600) < 300 ? 'peck' : 'perch', 1, 'm');
+            this.bird(sp.id, rimX, rimY + Math.round(Math.sin(t / 400 + 2)), (t % 3100) < 300 ? 'peck' : 'perch', -1, 'f');
             const hp = (t % 2400) / 2400;
             if (hp < 0.8) this.heart(cx, Math.round(rimY - 22 - hp * 8));
           }
         });
-        if (n.st === 'lining') this.bird(sp.id, cx, sitY, 'perch', -1);
+        // the female Wren lines the cock nest she chose with feathers
+        if (n.st === 'lining') this.bird(sp.id, cx, sitY, 'perch', -1, 'f');
         break;
       }
       case 'cock':
         after.push(() => {
-          this.bird(sp.id, rimX, rimY, 'perch', -1);
+          this.bird(sp.id, rimX, rimY, 'perch', -1, 'm');
           for (let i = 0; i < 2; i++) { const p = ((t + i * 900) % 1800) / 1800; this.note(rimX - 4 + Math.round(p * 8), Math.round(rimY - 20 - p * 10)); }
         });
         break;
       case 'fledged':
         after.push(() => {
-          this.bird(cu ? 'cuckoo' : sp.id, cx - hrx - 3, rimY, 'perch', 1);
-          this.bird(sp.id, rimX, rimY, (t % 2600) < 400 ? 'peck' : 'perch', -1);
+          this.bird(cu ? 'cuckoo' : sp.id, cx - hrx - 3, rimY, 'perch', 1, 'j');
+          this.bird(sp.id, rimX, rimY, (t % 2600) < 400 ? 'peck' : 'perch', -1, lone || (Math.floor(t / 9000) % 2 ? 'm' : 'f'));
         });
         for (let i = 0; i < 3; i++) this.px(cx - 6 + i * 6, hy - 1 + (i % 2), '#f4f0e6', 2, 1);
         break;
@@ -15914,7 +16845,7 @@ class NestCam {
         if (this.okT == null || t - this.okT > 1000) { const c = nestCenter(S, n); this.ok = evalNest(S, sp, c[0], c[1], n.id).ok; this.okT = t; }
         if (this.ok && sp.breed.includes(S.time.season)) {
           const v = visit(9000, 5000, 5700, 7600, false);
-          if (!v.away) after.push(() => this.bird(sp.id, v.x, v.y, v.at ? ((v.ph % 1200) < 300 ? 'peck' : 'perch') : v.f, v.face));
+          if (!v.away) after.push(() => this.bird(sp.id, v.x, v.y, v.at ? ((v.ph % 1200) < 300 ? 'peck' : 'perch') : v.f, v.face, Math.floor(t / 9000) % 2 ? 'm' : 'f'));
         }
         break;
       }
@@ -16116,8 +17047,8 @@ function nowPlayingLabel(ui, v) {
 }
 function wantClose(extra) { return Input.hit('cancel') || (extra && Input.hit(extra)); }
 
-function birdThumb(ui, spId, x, y, box, sil) {
-  const s = SPR.bird(spId);
+function birdThumb(ui, spId, x, y, box, sil, v) {
+  const s = SPR.bird(spId, v);
   const img = sil ? SPR.birdSil(spId) : s.perch;
   const big = s.w > box || s.h > box;
   const k = big ? 0.5 : 1;
@@ -16543,6 +17474,7 @@ const HELP_PAGES = [
     'Each species has a season: most nest in spring & summer, some even in autumn or winter.',
     'Check a nest site with F before building: it shows exactly which habitat needs are met. Or press "Where can it nest?" in the journal and follow the arrow.',
     'Mud is easier to find after rain. Spider webs only sparkle until 11:00.',
+    'Watch a bird closely and you\'ll see whether it\'s a male or a female — where their plumage differs. The journal\'s Pair page shows both, and who does what at the nest.',
     'On day ' + FEST_DAY + ' of every season the village holds a festival on the green, with ribbons to win and a keepsake for gold. A letter arrives the day before.',
     'Sell mushrooms, berries and nuts to Basil for coins. Fledged species earn conservation grants.',
     'Co-op: everyone shares the valley, the coins and the nest-material pouch.',
@@ -16780,11 +17712,17 @@ class JournalScreen {
       }
       return;
     }
+    // the portrait: click it to hear the song (a good birder knows them by ear)
     const s = SPR.bird(sp.id);
-    ui.panel('slot', ix, iy, 36, 36);
+    const ps = ui.widget('jd:song', ix, iy, 36, 36);
+    ui.panel(ps.over || ps.focused ? 'slothot' : 'slot', ix, iy, 36, 36);
     const big = s.w > 34 || s.h > 34;
     if (big) birdThumb(ui, sp.id, ix + 2, iy + 2, 32, false);
     else ui.g.drawImage(s.perch, Math.round(ix + 18 - s.w / 2), Math.round(iy + 18 - s.h / 2));
+    ui.icon(SPR.ui('note'), ix + 26, iy + 26, 0.625);
+    if (ps.focused) ui.focusRing(ix, iy, 36, 36);
+    if (ps.over || ps.focused) ui.tip = 'Listen to the ' + sp.name;
+    if (ps.clicked) Audio2.song(sp.id);
     ui.text(sp.name, ix + 44, iy, UI_COL.ink);
     ui.text(sp.latin, ix + 44, iy + 10, UI_COL.muted);
     const status = j.n > 0 ? 'Nested! (' + j.first + ')' + (j.n > 1 ? ' · ' + j.n + ' broods' : '') : j.h >= 3 ? 'Blueprint known — build its nest!' : 'Clues: ' + j.h + '/3';
@@ -16795,13 +17733,11 @@ class JournalScreen {
     ui.g.drawImage(egg.img, x + w - 26, iy, egg.w * 2, egg.h * 2);
 
     // sub tabs
-    const subs = ['Nest', 'Clues', 'Facts'];
+    const subs = ['Nest', 'Clues', 'Facts', 'Pair'];
     if (this.sub < 0) this.sub = j.h >= 2 ? 0 : 1;
     // narrow page (small screens): slimmer tabs and a shorter button, so they never overlap
     const narrow = w < 300;
-    this.sub = ui.tabs('js', subs, x + 6, iy + 42, this.sub, narrow ? 36 : 44);
-    // hear its song (a good birder knows them by ear)
-    if (ui.iconButton('jd:song', SPR.ui('note'), x + 6 + subs.length * ((narrow ? 36 : 44) + 1) + 4, iy + 40, { size: 16, tip: 'Listen to the ' + sp.name })) Audio2.song(sp.id);
+    this.sub = ui.tabs('js', subs, x + 6, iy + 42, this.sub, narrow ? 31 : 44);
     const findLbl = narrow ? 'Find spots' : 'Where can it nest?', findW = ui.font.measure(findLbl) + 12;
     if (j.h >= 3 && j.n === 0 && sp.site !== 'parasite' && ui.button('jb:find', findLbl, x + w - findW - 8, iy + 41, findW, 14, { tip: 'Where can it nest? Find every spot in the valley where this bird would move in, and point the way' })) {
       const f = G.findNestSpots(sp.id);
@@ -16855,17 +17791,65 @@ class JournalScreen {
         cy += 9;
         cy += ui.wrap(known ? sp.hints[i] : '???', cx, cy, cw, known ? UI_COL.ink : UI_COL.muted) + 4;
       }
+    } else if (this.sub === 3) {
+      this.drawPair(ui, sp, cx, cy, cw, y + h - 6);
     } else {
       const nFacts = j.n > 0 ? 4 : j.h >= 3 ? 2 : 1;
       cy += ui.wrap('Real life: ' + sp.real.clutch + ' · incubation ' + sp.real.incub + ' · fledging ' + sp.real.fledge, cx, cy, cw, UI_COL.inkSoft) + 2;
       for (let i = 0; i < nFacts; i++) cy += ui.wrap('• ' + sp.facts[i], cx, cy, cw, UI_COL.ink) + 3;
       if (nFacts < 4) ui.wrap(j.n > 0 ? '' : 'Raise a brood of ' + sp.name + 's to learn more!', cx, cy + 2, cw, UI_COL.muted);
     }
-    if (j.n === 0 && j.h > 0) {
+    if (j.n === 0 && j.h > 0 && this.sub !== 3) {
       const tracked = G.tracked === sp.id;
       if (ui.button('jd:track', tracked ? 'Tracking' : 'Track', x + w - 52, y + h - 18, 46, 14, { selected: tracked, tip: 'Show this bird\'s needs on screen while you play.' })) G.tracked = tracked ? null : sp.id;
     }
   }
+  // Male and female side by side: how to tell them apart, which ones you have seen, who does what
+  drawPair(ui, sp, x, y, w, bottom) {
+    const S = G.state, sx = SEXES[sp.id] || { look: 'alike' };
+    const seen = ((S.stats && S.stats.sexes) || {})[sp.id] || 0;
+    const PW = 48, PH = 44; // room for most birds at double size
+    const portrait = (px, sex, v) => {
+      const st = ui.widget('jp:' + sex, px, y, PW, PH);
+      ui.panel(st.over || st.focused ? 'slothot' : 'slot', px, y, PW, PH);
+      const b = SPR.bird(sp.id, v);
+      const k = b.w * 2 <= PW && b.h * 2 <= PH ? 2 : b.w <= PW && b.h <= PH ? 1 : 0.5;
+      ui.g.drawImage(b.perch, Math.round(px + PW / 2 - b.w * k / 2), Math.round(y + PH / 2 - b.h * k / 2), Math.round(b.w * k), Math.round(b.h * k));
+      if (sex !== 'both') ui.text(sex === 'm' ? '♂' : '♀', px + 3, y + 2, sex === 'm' ? UI_COL.blue : '#b04a6a');
+      if (st.focused) ui.focusRing(px, y, PW, PH);
+      // its voice: the song, the female's own call — or silence, where only the other sex sings
+      const song = songFor(sp.id, sex === 'both' ? 'm' : sex);
+      if (st.over || st.focused) ui.tip = song ? 'Listen to ' + (sex === 'both' ? 'its song' : sex === 'm' ? 'the male' : 'the female') : sex === 'm' ? 'The male doesn\'t make this call — only the female does.' : 'Only the male sings.';
+      if (st.clicked && song) Audio2.song(song);
+    };
+    const rx = x + PW * 2 + 8, rw = w - PW * 2 - 8;
+    let cy = y;
+    if (sx.look === 'alike') {
+      // one portrait does for both; the note says what (little) tells them apart
+      portrait(x, 'both', sexVariant(sp.id, 'm'));
+      const th = ui.wrapHeight(sx.same || '', w - PW - 6, 9);
+      ui.wrap(sx.same || '', x + PW + 6, y + 2, w - PW - 6, UI_COL.ink, 9);
+      cy += Math.max(PH + 4, th + 6);
+    } else {
+      portrait(x, 'm', sexVariant(sp.id, 'm'));
+      portrait(x + PW + 4, 'f', sexVariant(sp.id, 'f'));
+      ui.wrap(SEX_LOOK_LABEL[sx.look], rx, y + 2, rw, UI_COL.ink, 9, 2);
+      ui.text('♂ ' + (seen & 1 ? 'seen ✓' : 'not yet'), rx, y + 23, seen & 1 ? UI_COL.ok : UI_COL.muted);
+      ui.text('♀ ' + (seen & 2 ? 'seen ✓' : 'not yet'), rx, y + 33, seen & 2 ? UI_COL.ok : UI_COL.muted);
+      cy += PH + 4;
+      cy += ui.wrap('♂ ' + sx.m, x, cy, w, UI_COL.ink, 9) + 2;
+      cy += ui.wrap('♀ ' + sx.f, x, cy, w, UI_COL.ink, 9) + 3;
+    }
+    if (sx.life) {
+      // whatever doesn't fit shows when you point at it
+      const t = 'Family life: ' + sx.life, room = Math.max(1, Math.floor((bottom - cy) / 9));
+      const n = ui.font.wrap(t, w).length;
+      ui.wrap(t, x, cy, w, UI_COL.inkSoft, 9, room);
+      const m = Input.mouse;
+      if (n > room && m.x >= x && m.x < x + w && m.y >= cy && m.y < bottom) ui.tip = sx.life;
+    }
+  }
+
 
   drawClues(ui, x, y, w, h) {
     const S = G.state;
@@ -17374,12 +18358,12 @@ class NestScreen {
     const say = (txt, col) => { cy += ui.wrap(txt, rx, cy, rw, col || UI_COL.ink) + 4; };
     if (n.st === 'eggs') {
       say(plural(n.eggs, 'egg') + (n.cu ? ' — and one that is a little bigger…' : '') + '.', UI_COL.ink);
-      say((n.t === 0 ? 'Still laying — one egg a day. ' : 'The parents take turns keeping them warm. ') + 'Hatching in about ' + plural(Math.max(1, sp.incub - n.t), 'day') + '.', UI_COL.inkSoft);
+      say((n.t === 0 ? 'Still laying — one egg a day. ' : eggsLine(sp.id) + ' ') + 'Hatching in about ' + plural(Math.max(1, sp.incub - n.t), 'day') + '.', UI_COL.inkSoft);
     } else if (n.st === 'chicks') {
       const left = Math.max(1, sp.nestling - n.t);
       if (n.cu) say('One huge chick: the cuckoo! Its foster parents feed it as if it were their own.', UI_COL.ink);
       else say(plural(n.ch, 'chick') + (sp.precocial ? ', out and about.' : ', hungry all day.'), UI_COL.ink);
-      say((sp.id === 'mallard' ? 'The ducklings follow their mother on the water. ' : sp.precocial ? 'The fluffy chicks feed themselves while a parent keeps watch. ' : 'The parents bring food all day. ') + 'Fledging in about ' + plural(left, 'day') + '.', UI_COL.inkSoft);
+      say((n.cu ? '' : sp.id === 'mallard' ? 'The ducklings follow their mother on the water. ' : chicksLine(sp.id) + ' ') + 'Fledging in about ' + plural(left, 'day') + '.', UI_COL.inkSoft);
     } else if (n.st === 'pair') {
       say('A pair has moved in! The first eggs are usually laid early in the morning — sleep and check back.');
     } else if (n.st === 'cock') {
@@ -18486,7 +19470,12 @@ class Game {
     for (const l in LEVEL_REWARDS) if (LEVEL_REWARDS[l].perk === name && lvl >= +l) return true;
     return false;
   }
-  onFact(sp, text) { this.toast(SPECIES_BY_ID[sp].name + ': ' + text, 'star'); }
+  onFact(sp, text) {
+    // the bird you just watched: say whether it was a male or a female
+    const o = this.obsSex, mine = o && o.sp === sp && performance.now() - o.t < 8000, sx = mine ? o.sx : null;
+    this.obsSex = null;
+    this.toast(SPECIES_BY_ID[sp].name + (sx ? ' (' + sexWord(sx) + ')' : '') + ': ' + ((mine && o.first) || text), 'star');
+  }
   onInv() {
     const S = this.state;
     if (this.autoSelect) {
@@ -18843,14 +19832,21 @@ class Game {
     o.t += dt;
     me.d = Math.abs(a.x - me.x) > Math.abs(a.y - me.y) ? (a.x < me.x ? 1 : 2) : (a.y < me.y ? 3 : 0);
     if (o.t >= o.need) {
+      // a good look tells you whether it's a male or a female — where their plumage differs
+      const sx = canSex(a.sp) && (a.sex === 'm' || a.sex === 'f') ? a.sex : null;
+      // the first good look at a male (or a female) shows you what to look for
+      const seen = ((this.state.stats && this.state.stats.sexes) || {})[a.sp] || 0;
+      const first = sx && !(seen & (sx === 'm' ? 1 : 2)) ? SEXES[a.sp][sx] : null;
       if (a.ambient) {
         const sp = SPECIES_BY_ID[a.sp];
-        this.toast(sp.name + ' (' + sp.latin + '): ' + pick(sp.facts) + ' A common bird of the valley.', 'binoculars');
+        this.toast(sp.name + (sx ? ', ' + sexWord(sx) : '') + ' (' + sp.latin + '): ' + (first || pick(sp.facts) + ' A common bird of the valley.'), 'binoculars');
+        if (sx) this.send({ t: 'act', a: 'sexobs', sp: a.sp, sx });
         a.observed = false;
         this.observe = null;
         return;
       }
-      this.send({ t: 'act', a: 'obs', sp: a.sp });
+      this.obsSex = sx ? { sp: a.sp, sx, first, t: performance.now() } : null;
+      this.send({ t: 'act', a: 'obs', sp: a.sp, sx: sx || undefined });
       a.observed = false;
       if (a.role === 'lead') setTimeout(() => { if (this.birds.agents.includes(a)) this.birds.flyTo(a, this.birds.pickPerch(a.sp, a.zone), 80); }, 700);
       this.observe = null;

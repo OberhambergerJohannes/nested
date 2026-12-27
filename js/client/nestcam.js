@@ -374,9 +374,9 @@ class NestCam {
     this.cyc = -1;
   }
 
-  // a bird sprite with its feet at (x, y); frame: perch | peck | hop | fly
-  bird(spId, x, y, frame, face) {
-    const s = SPR.bird(spId), g = this.g;
+  // a bird sprite with its feet at (x, y); frame: perch | peck | hop | fly; sex: 'm', 'f' or 'j' (young)
+  bird(spId, x, y, frame, face, sex) {
+    const s = SPR.bird(spId, sexVariant(spId, sex || 'm', G.state.time.season)), g = this.g;
     if (frame === 'fly') {
       const f = Math.floor(this.t / 120) % 2 ? 'fly1' : 'fly2';
       g.drawImage(face < 0 ? s[f + '_L'] : s[f], Math.round(x - s.fw / 2), Math.round(y - s.fh / 2 - 4));
@@ -484,23 +484,33 @@ class NestCam {
       for (let k = 0; k < frontN; k++) put(k, frontN, by0 + 1, ew / 2);
       if (extra) { const ce = SPR.egg('cuckoo'); g.drawImage(ce.img, Math.round(cx + (back * (ew + 1)) / 2 + 1), Math.round(by0 - ce.h)); }
     };
+    // who is who: the real roles of the sexes (js/data/sexes.js)
+    const sx = SEXES[sp.id] || {}, now = S.clock();
+    const lone = sx.incub === 'one' ? oneParent(n.id) : sx.care === 'f' ? 'f' : null;
     switch (n.st) {
       case 'eggs': {
         const v = visit(11000, 4200, 5000, 10000, true);
+        const sitter = lone || sitterSex(sp.id, now, n.id);
         if (!(v.at)) eggsRow(Math.max(1, n.eggs || 1), sp.id, n.cu);
-        if (v.at) this.bird(sp.id, cx, sitY + Math.round(Math.sin(t / 700)), (t % 3000) < 400 ? 'peck' : 'perch', Math.floor(t / 11000) % 2 ? 1 : -1);
-        else if (!v.away) after.push(() => this.bird(sp.id, v.x, v.y, v.f, v.face));
+        if (v.at) this.bird(sp.id, cx, sitY + Math.round(Math.sin(t / 700)), (t % 3000) < 400 ? 'peck' : 'perch', Math.floor(t / 11000) % 2 ? 1 : -1, sitter);
+        else if (!v.away) after.push(() => this.bird(sp.id, v.x, v.y, v.f, v.face, sitter));
+        // he brings food to his sitting mate
+        if (sx.mate && sitter === 'f' && !lone) {
+          const m = visit(11000, 6000, 6700, 8300, false);
+          if (!m.away) after.push(() => this.bird(sp.id, m.x, m.y, m.at ? ((m.ph % 900) < 250 ? 'peck' : 'perch') : m.f, m.face, 'm'));
+        }
         break;
       }
       case 'chicks': {
         if (ctype === 'prec') {
           // precocial chicks run about near the nest; a parent keeps watch
           const k = Math.min(5, n.ch || 3);
+          const guard = lone || (Math.floor(t / 20000) % 2 ? 'm' : 'f');
           after.push(() => {
-            this.bird(sp.id, 18, CAM_H - 3, (t % 4000) < 600 ? 'peck' : 'perch', 1);
+            this.bird(sp.id, 18, CAM_H - 3, (t % 4000) < 600 ? 'peck' : 'perch', 1, guard);
             for (let i = 0; i < k; i++) {
-              const sx = Math.sin(t / 900 + i * 2.1), vx = Math.cos(t / 900 + i * 2.1);
-              this.runner(sp, 44 + i * 6 + sx * 7, CAM_H - 2 - (i % 2) * 2, vx >= 0 ? 1 : -1, ((t / 300 + i) % 7) < 1);
+              const sx2 = Math.sin(t / 900 + i * 2.1), vx = Math.cos(t / 900 + i * 2.1);
+              this.runner(sp, 44 + i * 6 + sx2 * 7, CAM_H - 2 - (i % 2) * 2, vx >= 0 ? 1 : -1, ((t / 300 + i) % 7) < 1);
             }
           });
           break;
@@ -510,6 +520,9 @@ class NestCam {
         const cyc = Math.floor(t / 7000);
         if (v.at && cyc !== this.cyc) { this.cyc = cyc; Audio2.sfx(ctype === 'owl' ? 'hiss' : ctype === 'fluff' ? 'peep' : 'cheep'); }
         const grow = clamp((n.t + 1) / (sp.nestling + 1), 0.1, 1);
+        // while small chicks of owls and raptors are brooded by their mother, the father brings the food
+        const brood = sx.feed === 'mf' && (n.t || 0) < Math.max(2, Math.round(sp.nestling / 3));
+        const feeder = lone || (brood ? 'm' : sx.feed === 'f' ? 'f' : cyc % 2 ? 'm' : 'f');
         const cbase = floor ? hy + 1 : lip + 2;
         // the cuckoo chick soon dwarfs its foster parents
         if (cu) this.chick('gape', { col: { k: '#7a5a40', y: '#a8846a' } }, cx - 1, cbase, Math.max(0.5, grow), beg, 1 + Math.sin(t / 80), 2);
@@ -527,31 +540,33 @@ class NestCam {
             }
           }
         }
-        if (!v.away) after.push(() => this.bird(sp.id, v.x, v.y, v.at ? (Math.floor(v.ph / 260) % 2 ? 'peck' : 'perch') : v.f, v.face));
+        if (brood && !cu) after.push(() => this.bird(sp.id, cx - hrx + 2, rimY + 1, (t % 3400) < 400 ? 'peck' : 'perch', 1, 'f'));
+        if (!v.away) after.push(() => this.bird(sp.id, v.x, v.y, v.at ? (Math.floor(v.ph / 260) % 2 ? 'peck' : 'perch') : v.f, v.face, cu ? (cyc % 2 ? 'm' : 'f') : feeder));
         break;
       }
       case 'pair': case 'lining': {
         after.push(() => {
           if (n.st === 'pair') {
-            this.bird(sp.id, cx - hrx - 3, rimY + Math.round(Math.sin(t / 400)), (t % 2600) < 300 ? 'peck' : 'perch', 1);
-            this.bird(sp.id, rimX, rimY + Math.round(Math.sin(t / 400 + 2)), (t % 3100) < 300 ? 'peck' : 'perch', -1);
+            this.bird(sp.id, cx - hrx - 3, rimY + Math.round(Math.sin(t / 400)), (t % 2600) < 300 ? 'peck' : 'perch', 1, 'm');
+            this.bird(sp.id, rimX, rimY + Math.round(Math.sin(t / 400 + 2)), (t % 3100) < 300 ? 'peck' : 'perch', -1, 'f');
             const hp = (t % 2400) / 2400;
             if (hp < 0.8) this.heart(cx, Math.round(rimY - 22 - hp * 8));
           }
         });
-        if (n.st === 'lining') this.bird(sp.id, cx, sitY, 'perch', -1);
+        // the female Wren lines the cock nest she chose with feathers
+        if (n.st === 'lining') this.bird(sp.id, cx, sitY, 'perch', -1, 'f');
         break;
       }
       case 'cock':
         after.push(() => {
-          this.bird(sp.id, rimX, rimY, 'perch', -1);
+          this.bird(sp.id, rimX, rimY, 'perch', -1, 'm');
           for (let i = 0; i < 2; i++) { const p = ((t + i * 900) % 1800) / 1800; this.note(rimX - 4 + Math.round(p * 8), Math.round(rimY - 20 - p * 10)); }
         });
         break;
       case 'fledged':
         after.push(() => {
-          this.bird(cu ? 'cuckoo' : sp.id, cx - hrx - 3, rimY, 'perch', 1);
-          this.bird(sp.id, rimX, rimY, (t % 2600) < 400 ? 'peck' : 'perch', -1);
+          this.bird(cu ? 'cuckoo' : sp.id, cx - hrx - 3, rimY, 'perch', 1, 'j');
+          this.bird(sp.id, rimX, rimY, (t % 2600) < 400 ? 'peck' : 'perch', -1, lone || (Math.floor(t / 9000) % 2 ? 'm' : 'f'));
         });
         for (let i = 0; i < 3; i++) this.px(cx - 6 + i * 6, hy - 1 + (i % 2), '#f4f0e6', 2, 1);
         break;
@@ -560,7 +575,7 @@ class NestCam {
         if (this.okT == null || t - this.okT > 1000) { const c = nestCenter(S, n); this.ok = evalNest(S, sp, c[0], c[1], n.id).ok; this.okT = t; }
         if (this.ok && sp.breed.includes(S.time.season)) {
           const v = visit(9000, 5000, 5700, 7600, false);
-          if (!v.away) after.push(() => this.bird(sp.id, v.x, v.y, v.at ? ((v.ph % 1200) < 300 ? 'peck' : 'perch') : v.f, v.face));
+          if (!v.away) after.push(() => this.bird(sp.id, v.x, v.y, v.at ? ((v.ph % 1200) < 300 ? 'peck' : 'perch') : v.f, v.face, Math.floor(t / 9000) % 2 ? 'm' : 'f'));
         }
         break;
       }

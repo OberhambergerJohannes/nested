@@ -8,7 +8,7 @@
 
 const XP = {
   observe: 4, firstSight: 15, clue: 10, blueprint: 20, build: 15, hatch: 10, fledge: 30, newSpecies: 100,
-  quest: 50, landmark: 30, rare: 40, board: 20, gift: 5, badge: 40, heart: 15,
+  quest: 50, landmark: 30, rare: 40, board: 20, gift: 5, badge: 40, heart: 15, pair: 10,
 };
 function xpForLevel(l) { return 60 + 40 * l; } // XP needed to go from level l to l + 1
 const MAX_LEVEL = 15;
@@ -54,6 +54,7 @@ const BADGES = [
   { id: 'friend', name: 'Best Friends', desc: 'Become best friends (5 hearts) with a villager.', s: 'bestFriends', n: 1 },
   { id: 'gardener', name: 'Green Thumb', desc: 'Plant 25 trees, shrubs or flowers.', s: 'planted', n: 25 },
   { id: 'rare', name: 'Rare Sighting', desc: 'Spot 3 rare visiting birds.', s: 'rare', n: 3 },
+  { id: 'pairs', name: 'Telling Them Apart', desc: 'See both the male and the female of 12 birds whose sexes look different.', s: 'pairs', n: 12 },
   { id: 'gatherer', name: 'Magpie', desc: 'Gather 500 nest materials.', s: 'gathered', n: 500 },
   { id: 'board', name: 'Helping Hand', desc: 'Fill 10 notice-board requests.', s: 'board', n: 10 },
   { id: 'year', name: 'Four Seasons', desc: 'Spend a whole year in the valley.', s: 'days', n: 28 },

@@ -78,10 +78,23 @@ Prompts above things always tell you what **E** and **F** will do.
 
 **Nest cam:** every nest you build has a live camera. Press **F** at a nest site (or pick the nest under *Active nests*
 on the journal's **Valley** page) to watch: the nest woven from that species' real materials in its real place — a hedge, a nest
-box, a reed bed, a tunnel in an earth bank, a chimney, a stork platform — the parents taking turns on the eggs, chicks
-that grow from pink and naked to feathered and gape for food whenever a parent lands, owlets that hiss, ducklings and
-plover chicks running about, and a cuckoo chick that dwarfs its foster parents. At night it switches to infra-red.
-Press **Listen** (there and in the journal) to hear the bird's song — good birders know them by ear.
+box, a reed bed, a tunnel in an earth bank, a chimney, a stork platform — each parent doing its real job on the eggs,
+chicks that grow from pink and naked to feathered and gape for food whenever a parent lands, owlets that hiss, ducklings
+and plover chicks running about, and a cuckoo chick that dwarfs its foster parents. At night it switches to infra-red.
+Press **Listen** there, or click the bird's portrait in the journal, to hear its song — good birders know them by ear.
+
+**Males and females:** every bird in the valley is a male or a female, drawn and behaving like the real thing. Where
+the sexes look different (42 of the 88 birds) they get their own plumage: the brown female Blackbird, the mottled Mallard
+duck (and the drake's summer "eclipse"), the female Great Spotted Woodpecker without the red nape, the Kingfisher with her
+orange-red lower bill, the shorter-crested Lapwing, the Swallow with shorter streamers, the cob Swan's bigger knob…
+At the nest each sex does what it really does: only the female Blackbird or Robin incubates while (for the Robin) he
+brings her food, Great Spotted Woodpecker and Kingfisher pairs swap shifts with one sex sitting through the night, a male
+Wren sings by his cock nests while the female lines the one she picked, the Mallard drake leaves the duck to raise her
+ducklings, most owl and raptor fathers hunt while the mothers brood, and a Penduline Tit brood is raised by one parent alone.
+Only the sex that sings in real life sings in the game: male Blackbirds and Nightingales, the female Mallard's quack,
+the male Cuckoo's "cu-coo" and the female's bubbling call, the Tawny Owl duet. Observing a bird tells you its sex; the
+journal's **Pair** page shows both side by side with how to tell them apart and who does what, and seeing both sexes of
+12 birds earns the *Telling Them Apart* badge.
 
 Sleep in your cottage to end the day: plants grow, eggs hatch and chicks fledge overnight. Seasons last 7 days.
 Most birds nest in spring and summer — but Barn Owls and Wood Pigeons still breed in autumn, Crossbills breed in **winter**,
@@ -253,7 +266,10 @@ accessories like binoculars, a camera, a scarf, a backpack or a satchel. Hit **S
 </details>
 
 Nesting facts in the game are based on general ornithological references (RSPB, BTO, Cornell Lab, HBW summaries);
-game durations are shortened — the journal lists the real clutch sizes, incubation and fledging times.
+game durations are shortened — the journal lists the real clutch sizes, incubation and fledging times. The males and
+females (`js/data/sexes.js`) were checked against the English and German Wikipedia species articles, BTO BirdFacts,
+garden-birds.co.uk, Animal Diversity Web, the Woodland Trust, the GWCT and a few studies; where the sources didn't say
+who does what, the game doesn't claim it either.
 
 ---
 
@@ -283,7 +299,7 @@ server.py           co-op server: static files + WebSocket relay (Python standar
 cloud/              the online version: a Cloudflare Worker with Google sign-in, cloud saves and the co-op relay
 build.py            bundles everything into dist/nested.html
 js/core/            helpers and constants
-js/data/            species, items, plants, villagers & their routes, side quests, landmarks, letters,
+js/data/            species and their males & females, items, plants, villagers & their routes, side quests, landmarks, letters,
                     ranks, badges, gift tastes and notice-board requests — easy to edit
 js/sim/             map generation, rules and the authoritative World (runs on the solo player / co-op host)
 js/art/             code that draws all pixel art: birds, terrain, trees, buildings, people, icons, font
@@ -297,7 +313,9 @@ The host's browser runs the authoritative world simulation; the Python server (o
 relays messages, so solo and co-op, offline and online, use exactly the same game code.
 
 **Adding a bird:** add an entry to `SPECIES` in `js/data/species.js` (colours for one of the body templates in
-`js/art/birds.js`, nest site, materials, habitat needs, three clues and facts) and a song pattern in `js/client/audio.js`.
+`js/art/birds.js`, nest site, materials, habitat needs, three clues and facts), its males and females in
+`js/data/sexes.js` (how they differ, the female's colours, who incubates and feeds, who sings) and a song pattern in
+`js/client/audio.js`.
 
 **Developer tools** (optional, need Google Chrome and `pip install websockets`):
 `python3 tools/playtest.py` runs a scripted playthrough with screenshots,

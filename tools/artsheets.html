@@ -9,6 +9,7 @@
 <script src="../js/data/items.js"></script>
 <script src="../js/data/flora.js"></script>
 <script src="../js/data/species.js"></script>
+<script src="../js/data/sexes.js"></script>
 <script src="../js/data/npcs.js"></script>
 <script src="../js/data/quests.js"></script>
 <script src="../js/data/progress.js"></script>
@@ -45,6 +46,17 @@ sheet('birds', 6 * 34, SPECIES.length * 32, (g) => {
     const b = SPR.bird(sp.id);
     ['perch', 'peck', 'fly1', 'fly2', 'hop'].forEach((f, c) => { const img = b[f]; g.drawImage(img, c * 34 + Math.floor((34 - img.width) / 2), r * 32 + Math.max(0, 30 - img.height)); });
     const e = SPR.egg(sp.id); g.drawImage(e.img, 5 * 34 + 12, r * 32 + 18);
+  });
+});
+// males and females: one row per bird whose sexes look different: male perch & fly, female perch & fly,
+// then any extra look (the drake's summer eclipse, a juvenile with its own plumage) (cells 34x30)
+const DIMORPHIC = SPECIES.concat(AMBIENT, RARE).filter((sp) => canSex(sp.id));
+sheet('birds_sexes', 6 * 34, DIMORPHIC.length * 32, (g) => {
+  DIMORPHIC.forEach((sp, r) => {
+    const looks = [sexVariant(sp.id, 'm'), sexVariant(sp.id, 'f')];
+    const cells = [[looks[0], 'perch'], [looks[0], 'fly1'], [looks[1], 'perch'], [looks[1], 'fly1']];
+    for (const v of [sexVariant(sp.id, 'm', SUMMER), sexVariant(sp.id, 'j')]) if (!looks.includes(v)) { looks.push(v); cells.push([v, 'perch']); }
+    cells.forEach(([v, f], c) => { const img = SPR.bird(sp.id, v)[f]; g.drawImage(img, c * 34 + Math.floor((34 - img.width) / 2), r * 32 + Math.max(0, 30 - img.height)); });
   });
 });
 // trees: rows = kinds, cols = seasons x stages

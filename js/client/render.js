@@ -122,8 +122,10 @@ class Renderer {
     const key = season + (last ? '+' : '');
     if (this.artKey !== key) {
       const q = [], seasons = last ? [season, (season + 1) % 4] : [season];
-      for (const sp of SPECIES) q.push(() => { SPR.bird(sp.id); SPR.egg(sp.id); });
-      for (const sp of AMBIENT.concat(RARE)) q.push(() => SPR.bird(sp.id));
+      // every look of every bird: male, female, eclipse and young
+      const looks = (id) => { const v = new Set([sexVariant(id, 'm'), sexVariant(id, 'f'), sexVariant(id, 'm', season), sexVariant(id, 'j')]); for (const k of v) SPR.bird(id, k); };
+      for (const sp of SPECIES) q.push(() => { looks(sp.id); SPR.egg(sp.id); });
+      for (const sp of AMBIENT.concat(RARE)) q.push(() => looks(sp.id));
       for (const k in NPCS) for (let d = 0; d < 4; d++) q.push(() => { for (let f = 0; f < 3; f++) SPR.person(k, NPC_LOOKS[k], d, f); });
       for (const se of seasons) {
         q.push(() => SPR.tufts(se));
@@ -663,7 +665,10 @@ class Renderer {
       // occupied boxes: a head peeks out now and then
       if (n.st === 'eggs' || n.st === 'chicks' || n.st === 'pair') {
         if ((now / 1000 + n.id) % 9 < 1.4) {
-          const bs = SPR.bird(n.kind);
+          // whoever is inside: on eggs, the parent whose turn it is
+          const sx = SEXES[n.kind] || {};
+          const who = n.st === 'eggs' ? (sx.incub === 'one' ? oneParent(n.id) : sitterSex(n.kind, S.clock(), n.id)) : Math.floor(now / 9000 + n.id) % 2 ? 'm' : 'f';
+          const bs = SPR.bird(n.kind, sexVariant(n.kind, who, S.time.season));
           this._e(anc.sortY + 0.7, null, 0, 0).fn = (g, ox, oy) => {
             const img = bs.perch;
             const hx = anc.x - bs.ax - ox, hy = anc.y - anc.z - oy - 10;
@@ -683,7 +688,7 @@ class Renderer {
       const x = Math.round(anc.x) - ox, y = Math.round(anc.y - anc.z) - oy;
       if (n.st === 'old') g.globalAlpha = 0.75;
       if (sitter) {
-        const bs = SPR.bird(sitter.sp);
+        const bs = SPR.bird(sitter.sp, sexVariant(sitter.sp, sitter.sex, S.time.season));
         const img = sitter.face < 0 ? bs.perch_L : bs.perch;
         g.drawImage(img, x - (sitter.face < 0 ? bs.w - 1 - bs.ax : bs.ax), y - bs.ay + 3);
       }

@@ -34,8 +34,8 @@ function nowPlayingLabel(ui, v) {
 }
 function wantClose(extra) { return Input.hit('cancel') || (extra && Input.hit(extra)); }
 
-function birdThumb(ui, spId, x, y, box, sil) {
-  const s = SPR.bird(spId);
+function birdThumb(ui, spId, x, y, box, sil, v) {
+  const s = SPR.bird(spId, v);
   const img = sil ? SPR.birdSil(spId) : s.perch;
   const big = s.w > box || s.h > box;
   const k = big ? 0.5 : 1;
@@ -461,6 +461,7 @@ const HELP_PAGES = [
     'Each species has a season: most nest in spring & summer, some even in autumn or winter.',
     'Check a nest site with F before building: it shows exactly which habitat needs are met. Or press "Where can it nest?" in the journal and follow the arrow.',
     'Mud is easier to find after rain. Spider webs only sparkle until 11:00.',
+    'Watch a bird closely and you\'ll see whether it\'s a male or a female — where their plumage differs. The journal\'s Pair page shows both, and who does what at the nest.',
     'On day ' + FEST_DAY + ' of every season the village holds a festival on the green, with ribbons to win and a keepsake for gold. A letter arrives the day before.',
     'Sell mushrooms, berries and nuts to Basil for coins. Fledged species earn conservation grants.',
     'Co-op: everyone shares the valley, the coins and the nest-material pouch.',
@@ -698,11 +699,17 @@ class JournalScreen {
       }
       return;
     }
+    // the portrait: click it to hear the song (a good birder knows them by ear)
     const s = SPR.bird(sp.id);
-    ui.panel('slot', ix, iy, 36, 36);
+    const ps = ui.widget('jd:song', ix, iy, 36, 36);
+    ui.panel(ps.over || ps.focused ? 'slothot' : 'slot', ix, iy, 36, 36);
     const big = s.w > 34 || s.h > 34;
     if (big) birdThumb(ui, sp.id, ix + 2, iy + 2, 32, false);
     else ui.g.drawImage(s.perch, Math.round(ix + 18 - s.w / 2), Math.round(iy + 18 - s.h / 2));
+    ui.icon(SPR.ui('note'), ix + 26, iy + 26, 0.625);
+    if (ps.focused) ui.focusRing(ix, iy, 36, 36);
+    if (ps.over || ps.focused) ui.tip = 'Listen to the ' + sp.name;
+    if (ps.clicked) Audio2.song(sp.id);
     ui.text(sp.name, ix + 44, iy, UI_COL.ink);
     ui.text(sp.latin, ix + 44, iy + 10, UI_COL.muted);
     const status = j.n > 0 ? 'Nested! (' + j.first + ')' + (j.n > 1 ? ' · ' + j.n + ' broods' : '') : j.h >= 3 ? 'Blueprint known — build its nest!' : 'Clues: ' + j.h + '/3';
@@ -713,13 +720,11 @@ class JournalScreen {
     ui.g.drawImage(egg.img, x + w - 26, iy, egg.w * 2, egg.h * 2);
 
     // sub tabs
-    const subs = ['Nest', 'Clues', 'Facts'];
+    const subs = ['Nest', 'Clues', 'Facts', 'Pair'];
     if (this.sub < 0) this.sub = j.h >= 2 ? 0 : 1;
     // narrow page (small screens): slimmer tabs and a shorter button, so they never overlap
     const narrow = w < 300;
-    this.sub = ui.tabs('js', subs, x + 6, iy + 42, this.sub, narrow ? 36 : 44);
-    // hear its song (a good birder knows them by ear)
-    if (ui.iconButton('jd:song', SPR.ui('note'), x + 6 + subs.length * ((narrow ? 36 : 44) + 1) + 4, iy + 40, { size: 16, tip: 'Listen to the ' + sp.name })) Audio2.song(sp.id);
+    this.sub = ui.tabs('js', subs, x + 6, iy + 42, this.sub, narrow ? 31 : 44);
     const findLbl = narrow ? 'Find spots' : 'Where can it nest?', findW = ui.font.measure(findLbl) + 12;
     if (j.h >= 3 && j.n === 0 && sp.site !== 'parasite' && ui.button('jb:find', findLbl, x + w - findW - 8, iy + 41, findW, 14, { tip: 'Where can it nest? Find every spot in the valley where this bird would move in, and point the way' })) {
       const f = G.findNestSpots(sp.id);
@@ -773,17 +778,65 @@ class JournalScreen {
         cy += 9;
         cy += ui.wrap(known ? sp.hints[i] : '???', cx, cy, cw, known ? UI_COL.ink : UI_COL.muted) + 4;
       }
+    } else if (this.sub === 3) {
+      this.drawPair(ui, sp, cx, cy, cw, y + h - 6);
     } else {
       const nFacts = j.n > 0 ? 4 : j.h >= 3 ? 2 : 1;
       cy += ui.wrap('Real life: ' + sp.real.clutch + ' · incubation ' + sp.real.incub + ' · fledging ' + sp.real.fledge, cx, cy, cw, UI_COL.inkSoft) + 2;
       for (let i = 0; i < nFacts; i++) cy += ui.wrap('• ' + sp.facts[i], cx, cy, cw, UI_COL.ink) + 3;
       if (nFacts < 4) ui.wrap(j.n > 0 ? '' : 'Raise a brood of ' + sp.name + 's to learn more!', cx, cy + 2, cw, UI_COL.muted);
     }
-    if (j.n === 0 && j.h > 0) {
+    if (j.n === 0 && j.h > 0 && this.sub !== 3) {
       const tracked = G.tracked === sp.id;
       if (ui.button('jd:track', tracked ? 'Tracking' : 'Track', x + w - 52, y + h - 18, 46, 14, { selected: tracked, tip: 'Show this bird\'s needs on screen while you play.' })) G.tracked = tracked ? null : sp.id;
     }
   }
+  // Male and female side by side: how to tell them apart, which ones you have seen, who does what
+  drawPair(ui, sp, x, y, w, bottom) {
+    const S = G.state, sx = SEXES[sp.id] || { look: 'alike' };
+    const seen = ((S.stats && S.stats.sexes) || {})[sp.id] || 0;
+    const PW = 48, PH = 44; // room for most birds at double size
+    const portrait = (px, sex, v) => {
+      const st = ui.widget('jp:' + sex, px, y, PW, PH);
+      ui.panel(st.over || st.focused ? 'slothot' : 'slot', px, y, PW, PH);
+      const b = SPR.bird(sp.id, v);
+      const k = b.w * 2 <= PW && b.h * 2 <= PH ? 2 : b.w <= PW && b.h <= PH ? 1 : 0.5;
+      ui.g.drawImage(b.perch, Math.round(px + PW / 2 - b.w * k / 2), Math.round(y + PH / 2 - b.h * k / 2), Math.round(b.w * k), Math.round(b.h * k));
+      if (sex !== 'both') ui.text(sex === 'm' ? '♂' : '♀', px + 3, y + 2, sex === 'm' ? UI_COL.blue : '#b04a6a');
+      if (st.focused) ui.focusRing(px, y, PW, PH);
+      // its voice: the song, the female's own call — or silence, where only the other sex sings
+      const song = songFor(sp.id, sex === 'both' ? 'm' : sex);
+      if (st.over || st.focused) ui.tip = song ? 'Listen to ' + (sex === 'both' ? 'its song' : sex === 'm' ? 'the male' : 'the female') : sex === 'm' ? 'The male doesn\'t make this call — only the female does.' : 'Only the male sings.';
+      if (st.clicked && song) Audio2.song(song);
+    };
+    const rx = x + PW * 2 + 8, rw = w - PW * 2 - 8;
+    let cy = y;
+    if (sx.look === 'alike') {
+      // one portrait does for both; the note says what (little) tells them apart
+      portrait(x, 'both', sexVariant(sp.id, 'm'));
+      const th = ui.wrapHeight(sx.same || '', w - PW - 6, 9);
+      ui.wrap(sx.same || '', x + PW + 6, y + 2, w - PW - 6, UI_COL.ink, 9);
+      cy += Math.max(PH + 4, th + 6);
+    } else {
+      portrait(x, 'm', sexVariant(sp.id, 'm'));
+      portrait(x + PW + 4, 'f', sexVariant(sp.id, 'f'));
+      ui.wrap(SEX_LOOK_LABEL[sx.look], rx, y + 2, rw, UI_COL.ink, 9, 2);
+      ui.text('♂ ' + (seen & 1 ? 'seen ✓' : 'not yet'), rx, y + 23, seen & 1 ? UI_COL.ok : UI_COL.muted);
+      ui.text('♀ ' + (seen & 2 ? 'seen ✓' : 'not yet'), rx, y + 33, seen & 2 ? UI_COL.ok : UI_COL.muted);
+      cy += PH + 4;
+      cy += ui.wrap('♂ ' + sx.m, x, cy, w, UI_COL.ink, 9) + 2;
+      cy += ui.wrap('♀ ' + sx.f, x, cy, w, UI_COL.ink, 9) + 3;
+    }
+    if (sx.life) {
+      // whatever doesn't fit shows when you point at it
+      const t = 'Family life: ' + sx.life, room = Math.max(1, Math.floor((bottom - cy) / 9));
+      const n = ui.font.wrap(t, w).length;
+      ui.wrap(t, x, cy, w, UI_COL.inkSoft, 9, room);
+      const m = Input.mouse;
+      if (n > room && m.x >= x && m.x < x + w && m.y >= cy && m.y < bottom) ui.tip = sx.life;
+    }
+  }
+
 
   drawClues(ui, x, y, w, h) {
     const S = G.state;
@@ -1292,12 +1345,12 @@ class NestScreen {
     const say = (txt, col) => { cy += ui.wrap(txt, rx, cy, rw, col || UI_COL.ink) + 4; };
     if (n.st === 'eggs') {
       say(plural(n.eggs, 'egg') + (n.cu ? ' — and one that is a little bigger…' : '') + '.', UI_COL.ink);
-      say((n.t === 0 ? 'Still laying — one egg a day. ' : 'The parents take turns keeping them warm. ') + 'Hatching in about ' + plural(Math.max(1, sp.incub - n.t), 'day') + '.', UI_COL.inkSoft);
+      say((n.t === 0 ? 'Still laying — one egg a day. ' : eggsLine(sp.id) + ' ') + 'Hatching in about ' + plural(Math.max(1, sp.incub - n.t), 'day') + '.', UI_COL.inkSoft);
     } else if (n.st === 'chicks') {
       const left = Math.max(1, sp.nestling - n.t);
       if (n.cu) say('One huge chick: the cuckoo! Its foster parents feed it as if it were their own.', UI_COL.ink);
       else say(plural(n.ch, 'chick') + (sp.precocial ? ', out and about.' : ', hungry all day.'), UI_COL.ink);
-      say((sp.id === 'mallard' ? 'The ducklings follow their mother on the water. ' : sp.precocial ? 'The fluffy chicks feed themselves while a parent keeps watch. ' : 'The parents bring food all day. ') + 'Fledging in about ' + plural(left, 'day') + '.', UI_COL.inkSoft);
+      say((n.cu ? '' : sp.id === 'mallard' ? 'The ducklings follow their mother on the water. ' : chicksLine(sp.id) + ' ') + 'Fledging in about ' + plural(left, 'day') + '.', UI_COL.inkSoft);
     } else if (n.st === 'pair') {
       say('A pair has moved in! The first eggs are usually laid early in the morning — sleep and check back.');
     } else if (n.st === 'cock') {

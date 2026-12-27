@@ -391,7 +391,12 @@ class Game {
     for (const l in LEVEL_REWARDS) if (LEVEL_REWARDS[l].perk === name && lvl >= +l) return true;
     return false;
   }
-  onFact(sp, text) { this.toast(SPECIES_BY_ID[sp].name + ': ' + text, 'star'); }
+  onFact(sp, text) {
+    // the bird you just watched: say whether it was a male or a female
+    const o = this.obsSex, mine = o && o.sp === sp && performance.now() - o.t < 8000, sx = mine ? o.sx : null;
+    this.obsSex = null;
+    this.toast(SPECIES_BY_ID[sp].name + (sx ? ' (' + sexWord(sx) + ')' : '') + ': ' + ((mine && o.first) || text), 'star');
+  }
   onInv() {
     const S = this.state;
     if (this.autoSelect) {
@@ -748,14 +753,21 @@ class Game {
     o.t += dt;
     me.d = Math.abs(a.x - me.x) > Math.abs(a.y - me.y) ? (a.x < me.x ? 1 : 2) : (a.y < me.y ? 3 : 0);
     if (o.t >= o.need) {
+      // a good look tells you whether it's a male or a female — where their plumage differs
+      const sx = canSex(a.sp) && (a.sex === 'm' || a.sex === 'f') ? a.sex : null;
+      // the first good look at a male (or a female) shows you what to look for
+      const seen = ((this.state.stats && this.state.stats.sexes) || {})[a.sp] || 0;
+      const first = sx && !(seen & (sx === 'm' ? 1 : 2)) ? SEXES[a.sp][sx] : null;
       if (a.ambient) {
         const sp = SPECIES_BY_ID[a.sp];
-        this.toast(sp.name + ' (' + sp.latin + '): ' + pick(sp.facts) + ' A common bird of the valley.', 'binoculars');
+        this.toast(sp.name + (sx ? ', ' + sexWord(sx) : '') + ' (' + sp.latin + '): ' + (first || pick(sp.facts) + ' A common bird of the valley.'), 'binoculars');
+        if (sx) this.send({ t: 'act', a: 'sexobs', sp: a.sp, sx });
         a.observed = false;
         this.observe = null;
         return;
       }
-      this.send({ t: 'act', a: 'obs', sp: a.sp });
+      this.obsSex = sx ? { sp: a.sp, sx, first, t: performance.now() } : null;
+      this.send({ t: 'act', a: 'obs', sp: a.sp, sx: sx || undefined });
       a.observed = false;
       if (a.role === 'lead') setTimeout(() => { if (this.birds.agents.includes(a)) this.birds.flyTo(a, this.birds.pickPerch(a.sp, a.zone), 80); }, 700);
       this.observe = null;

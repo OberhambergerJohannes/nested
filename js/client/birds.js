@@ -1,6 +1,7 @@
 'use strict';
 // Living birds: visitors (clue birds), residents and nesting parents. Purely cosmetic and
-// simulated on each client; only "observe" is sent to the host.
+// simulated on each client; only "observe" is sent to the host. Every bird is a male or a female (or
+// a youngster), and at the nest each parent does what its sex really does (see js/data/sexes.js).
 
 const BIRD_PREFS = {
   blackbird: { ground: 6, shrub: 3, tree: 2, bath: 3 },
@@ -130,8 +131,9 @@ function nestAnchor(S, n) {
 const ACTIVE_NEST = { pair: 1, eggs: 1, chicks: 1, fledged: 1, lining: 1, cock: 1 };
 
 class BirdAgent {
-  constructor(sp, role) {
+  constructor(sp, role, sex) {
     this.sp = sp; this.role = role;
+    this.sex = sex || (Math.random() < 0.5 ? 'm' : 'f');
     this.x = 0; this.y = 0; this.z = 0; this.sortY = 0;
     this.state = 'idle';
     this.face = Math.random() < 0.5 ? 1 : -1;
@@ -292,7 +294,8 @@ class Birds {
       if (!sp || !sp.present.includes(season)) continue;
       const n = v.role === 'res' ? 2 : 1;
       for (let i = 0; i < n; i++) {
-        const a = new BirdAgent(v.sp, v.role === 'lead' ? 'lead' : v.role);
+        // a resident pair is a male and a female
+        const a = new BirdAgent(v.sp, v.role === 'lead' ? 'lead' : v.role, n === 2 ? (i ? 'f' : 'm') : null);
         a.zone = sp.zone;
         if (!this._placeAt(a, this.pickPerch(v.sp, sp.zone))) continue;
         this.agents.push(a);
@@ -318,16 +321,16 @@ class Birds {
     for (const n of active.values()) {
       const mine = this.agents.filter((a) => a.nest === n.id);
       const want = this._wantAgents(n);
-      const sig = n.st + ':' + (n.ch || 0) + ':' + (n.cu || 0);
+      const sig = n.st + ':' + (n.ch || 0) + ':' + (n.cu || 0) + (this._brooding(n) ? ':b' : '');
       if (mine.length === want.length && mine.every((a) => a.nestSig === sig)) continue;
       // respawn the nest's agents for the new stage
       this.agents = this.agents.filter((a) => a.nest !== n.id);
       const anc = nestAnchor(S, n);
       want.forEach((w, i) => {
-        const a = new BirdAgent(w.sp, w.role);
+        const a = new BirdAgent(w.sp, w.role, w.sex);
         a.nest = n.id; a.nestSig = sig; a.job = w.job; a.zone = SPECIES_BY_ID[n.kind].zone;
         a.anchor = anc;
-        if (w.job === 'sit') { a.state = 'sit'; a.x = anc.x; a.y = anc.y; a.z = anc.z; a.sortY = anc.sortY; a.hidden = !!(anc.box || anc.hole); }
+        if (w.job === 'sit' || w.job === 'brood') { a.state = 'sit'; a.x = anc.x; a.y = anc.y; a.z = anc.z; a.sortY = anc.sortY; a.hidden = !!(anc.box || anc.hole); }
         else if (w.job === 'duckling') {
           const water = this._nearestWater(anc.x, anc.y);
           a.state = 'swim'; a.x = water.x + (i + 1) * 6; a.y = water.y + 2; a.z = 0; a.sortY = a.y; a.follow = true;
@@ -343,28 +346,49 @@ class Birds {
     for (const a of this.agents) if (a.job === 'duckling') a.mother = this.agents.find((b) => b.nest === a.nest && b.job === 'mother');
   }
 
+  // Who is at the nest at each stage, and doing what — by the species' real family life
   _wantAgents(n) {
-    const sp = n.kind;
+    const sp = n.kind, sx = SEXES[sp] || {}, spec = SPECIES_BY_ID[sp];
     const out = [];
+    const add = (job, sex, role) => out.push({ sp, role: role || 'parent', job, sex });
+    const other = (sex) => (sex === 'm' ? 'f' : 'm');
+    const alone = sx.incub === 'one' ? oneParent(n.id) : sx.care === 'f' ? 'f' : null; // a lone parent, if any
     switch (n.st) {
-      case 'cock': out.push({ sp, role: 'parent', job: 'sing' }); break;
-      case 'lining': out.push({ sp, role: 'parent', job: 'court' }, { sp, role: 'parent', job: 'court' }); break;
-      case 'pair': out.push({ sp, role: 'parent', job: 'court' }, { sp, role: 'parent', job: 'court' }); break;
-      case 'eggs': out.push({ sp, role: 'parent', job: 'sit' }, { sp, role: 'parent', job: 'guard' }); break;
+      case 'cock': add('sing', 'm'); break;                 // the male sings by his cock nests
+      case 'lining': case 'pair': add('court', 'm'); add('court', 'f'); break;
+      case 'eggs': {
+        const sit = alone || sitterSex(sp, this.S.clock(), n.id);
+        add('sit', sit);
+        if (!alone) add('guard', other(sit));                 // the mate stays near (and may bring food)
+        break;
+      }
       case 'chicks':
         if (sp === 'mallard') {
-          out.push({ sp, role: 'parent', job: 'mother' });
-          for (let i = 0; i < Math.min(6, n.ch || 4); i++) out.push({ sp, role: 'duckling', job: 'duckling' });
-        } else { out.push({ sp, role: 'parent', job: 'feed' }, { sp, role: 'parent', job: 'feed' }); }
+          add('mother', 'f');
+          for (let i = 0; i < Math.min(6, n.ch || 4); i++) out.push({ sp, role: 'duckling', job: 'duckling', sex: 'j' });
+        } else if (spec.precocial) {
+          // the chicks leave the nest soon and find their food nearby: the parents keep watch
+          if (alone) add('guard', alone); else { add('guard', 'm'); add('guard', 'f'); }
+        } else if (alone) add('feed', alone);
+        else if (sx.feed === 'f') { add('feed', 'f'); add('guard', 'm'); }
+        else if (this._brooding(n)) { add('feed', 'm'); add('brood', 'f'); }
+        else { add('feed', 'm'); add('feed', 'f'); }
         break;
       case 'fledged': {
         const kid = n.cu ? 'cuckoo' : sp;
-        out.push({ sp, role: 'family', job: 'family' }, { sp, role: 'family', job: 'family' });
-        for (let i = 0; i < Math.min(3, n.cu ? 1 : (n.ch || 3)); i++) out.push({ sp: kid, role: 'family', job: 'family' });
+        if (alone && !n.cu) add('family', alone, 'family');
+        else { add('family', 'm', 'family'); add('family', 'f', 'family'); }
+        for (let i = 0; i < Math.min(3, n.cu ? 1 : (n.ch || 3)); i++) out.push({ sp: kid, role: 'family', job: 'family', sex: 'j' });
         break;
       }
     }
     return out;
+  }
+
+  // Raptors and owls: while the chicks are small she keeps them warm and he brings all the food
+  _brooding(n) {
+    const sx = SEXES[n.kind];
+    return n.st === 'chicks' && !!sx && sx.feed === 'mf' && (n.t || 0) < Math.max(2, Math.round(SPECIES_BY_ID[n.kind].nestling / 3));
   }
 
   _nearPerch(n, anc, i) {
@@ -402,6 +426,8 @@ class Birds {
     const chorus = m < 9 * 60 ? 2.5 : m > 18 * 60 ? 1.4 : 0.6;
     this.candT += dt;
     if (this.candT > 30000) { this.candT = 0; this.cands.clear(); }
+    this.shiftT = (this.shiftT || 0) - dt;
+    if (this.shiftT <= 0) { this.shiftT = 1000; this._shifts(m); }
     for (const a of this.agents) {
       const asleep = SPECIES_BY_ID[a.sp].night ? !this.isDusk() && !night : night;
       a.anim += dt;
@@ -422,6 +448,37 @@ class Birds {
     }
   }
 
+  // Incubation shifts: when it's the other parent's turn on the eggs, it flies in and takes over
+  _shifts(clock) {
+    const S = this.S;
+    for (const a of this.agents) {
+      if (a.job !== 'sit' || a.flight) continue;
+      const n = S.objs.get(a.nest);
+      if (!n || n.st !== 'eggs') continue;
+      const want = sitterSex(a.sp, clock, n.id);
+      if (want === a.sex) continue;
+      const mate = this.agents.find((b) => b.nest === a.nest && b.job === 'guard' && b.sex === want);
+      if (!mate || mate.state === 'fly' || mate.observed) continue;
+      mate.atNest = false;
+      this._toNest(mate, n, true, () => {
+        // the newcomer settles on the eggs; the other one leaves
+        const anc = mate.anchor;
+        mate.job = 'sit'; mate.state = 'sit'; mate.x = anc.x; mate.y = anc.y; mate.z = anc.z; mate.sortY = anc.sortY;
+        mate.hidden = !!(anc.box || anc.hole); mate.face = Math.random() < 0.5 ? 1 : -1;
+        if (a.job !== 'sit') return;
+        a.job = 'guard'; a.state = 'idle'; a.hidden = false; a.atNest = false;
+        this.flyTo(a, this._nearPerch(n, anc, 0), 85);
+      });
+    }
+  }
+
+  // Fly to the nest itself; onLand runs on arrival
+  _toNest(a, n, sit, onLand) {
+    const anc = a.anchor = nestAnchor(this.S, n);
+    this.flyTo(a, { kind: 'nest', x: anc.x + (sit ? 0 : Math.random() < 0.5 ? -3 : 3), y: anc.y, z: anc.z + 2, sortY: anc.sortY + 0.5 }, 90);
+    a.onLand = onLand;
+  }
+
   // People moving close by scare a bird off (and the rest of its flock with it)
   _flee(a) {
     const S = this.S;
@@ -429,7 +486,7 @@ class Birds {
       if (p.sleep) continue;
       const r = p.m ? (p.pid === S.me && this.game.perk('quiet') ? 15 : 26) : 12;
       const close = dist2(p.x, p.y, a.x, a.y) < r * r;
-      if (!close || a.observed || a.job === 'sit') continue;
+      if (!close || a.observed || a.job === 'sit' || a.job === 'brood') continue;
       const np = a.nest ? this._nearPerch(S.objs.get(a.nest) || { kind: a.sp }, a.anchor, 0) : this.pickPerch(a.sp, a.zone);
       this.flyTo(a, np, 95);
       Audio2.sfx('rustle', a.x, a.y);
@@ -444,15 +501,18 @@ class Birds {
     }
   }
 
-  // Songs: more at dawn and dusk, less in the rain, often while courting; heard when you're near
+  // Songs: more at dawn and dusk, less in the rain, often while courting; heard when you're near.
+  // Only the sex that really sings does (in most songbirds, the male); some females have a call of their own.
   _sing(a, dt, chorus) {
     if (!(a.state === 'idle' || a.state === 'circle' || a.state === 'swim' || a.job === 'sing')) return;
     a.songT -= dt * (a.job === 'sing' || a.job === 'court' ? 2 : chorus) * (this.S.weather === 'rain' ? 0.4 : 1);
     if (a.songT > 0) return;
     a.songT = 9000 + Math.random() * 16000;
+    const song = songFor(a.sp, a.sex);
+    if (!song) return;
     const me = this.game.me;
     if (me && dist2(me.x, me.y, a.x, a.y) < 280 * 280) {
-      Audio2.song(a.sp, a.x, a.y - a.z);
+      Audio2.song(song, a.x, a.y - a.z);
       this.game.fx.burst('note', a.x + a.face * 4, a.y - a.z - 10, 1);
     }
   }
@@ -554,19 +614,38 @@ class Birds {
           p.kind = p.kind === 'water' ? 'ground' : p.kind;
           this.flyTo(a, p, 90);
         } else {
-          this.flyTo(a, { kind: 'nest', x: anc.x + (Math.random() < 0.5 ? -3 : 3), y: anc.y, z: anc.z + 2, sortY: anc.sortY + 0.5 }, 90);
-          a.onLand = () => {
+          this._toNest(a, n, false, () => {
             a.atNest = true; a.timer = 1200 + Math.random() * 1500;
             if (anc.box || anc.hole) a.hidden = true;
             Audio2.sfx('chirps', anc.x, anc.y - anc.z);
             this.game.beg(n.id);
-          };
+          });
           return;
         }
         a.timer = 2500 + Math.random() * 4000;
         break;
       }
-      case 'guard': case 'court': case 'sing': case 'family': {
+      case 'guard': {
+        // a male that feeds his sitting mate flies in with food now and then
+        const sx = SEXES[a.sp] || {};
+        const sitter = n.st === 'eggs' && this.agents.find((b) => b.nest === a.nest && b.job === 'sit');
+        if (a.atNest) {
+          a.atNest = false;
+          this.flyTo(a, this._nearPerch(n, anc, 0), 85);
+        } else if (sx.mate && sitter && sitter.sex === 'f' && a.sex === 'm' && Math.random() < 0.4) {
+          this._toNest(a, n, false, () => {
+            a.atNest = true; a.timer = 1000 + Math.random() * 1200;
+            if (anc.box || anc.hole) a.hidden = true;
+            Audio2.sfx('chirps', anc.x, anc.y - anc.z);
+          });
+          return;
+        } else {
+          const p = Math.random() < 0.5 ? this._nearPerch(n, anc, Math.random() < 0.5 ? 0 : 1) : this.pickPerch(a.sp, a.zone, anc);
+          if (p) this.flyTo(a, p, 75);
+        }
+        break;
+      }
+      case 'court': case 'sing': case 'family': {
         const p = Math.random() < 0.5 ? this._nearPerch(n, anc, Math.random() < 0.5 ? 0 : 1) : this.pickPerch(a.sp, a.zone, anc);
         if (p) this.flyTo(a, p, 75);
         if (a.job === 'court' && Math.random() < 0.5) this.game.fx.burst('heart', anc.x, anc.y - anc.z - 6, 1);
@@ -594,7 +673,7 @@ class Birds {
   }
 
   sprite(a) {
-    const s = SPR.bird(a.sp);
+    const s = SPR.bird(a.sp, sexVariant(a.sp, a.sex, this.S.time.season));
     let f = a.state === 'fly' || a.state === 'circle' ? ((a.anim % 260) < 130 ? 'fly1' : 'fly2') : a.frame || 'perch';
     if (a.sp === 'barnowl' && (a.state === 'fly' || a.state === 'circle')) f = (a.anim % 700) < 350 ? 'fly1' : 'fly2';
     if (a.hopT > 0) f = 'hop';

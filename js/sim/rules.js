@@ -639,8 +639,16 @@ function flockPos(fl, min) {
 function tutorialStep(S) { const s = TUTORIAL[S.quest]; return s ? s.id : ''; }
 
 // Progress toward a badge (BADGES[].s); bestFriend() says whether someone is best friends with a villager
+// Birds seen both as a male and as a female (counting only those whose sexes look different)
+function pairsSeen(S) {
+  const all = (S.stats && S.stats.sexes) || {};
+  let n = 0;
+  for (const id in all) if (all[id] === 3 && canSex(id)) n++;
+  return n;
+}
 function badgeStat(S, k, bestFriend) {
   if (k === 'species') return nestedCount(S);
+  if (k === 'pairs') return pairsSeen(S);
   if (k === 'landmarks') return Object.keys(S.found || {}).length;
   if (k === 'nightSpecies') return ((S.stats && S.stats.nightList) || []).length;
   if (k === 'festGold') return festGoldCount(S.festLog);

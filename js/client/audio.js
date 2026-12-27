@@ -281,6 +281,9 @@ const Audio2 = {
       case 'sparrow': for (let i = 0; i < 5; i++) { const f = 3200 + R() * 600; T(i * 0.22, f, f * 0.85, 0.08, 0.06, 'triangle'); } break;
       case 'starling': { let k = 0; for (let i = 0; i < 10; i++) { const r = R(); if (r < 0.3) this.noise(d, t + k, 0.05, 0.06, 'bandpass', 3000 + R() * 2000, 0, 6); else T(k, 1500 + R() * 4000, 1500 + R() * 4000, 0.1 + R() * 0.15, 0.05); k += 0.14 + R() * 0.1; } break; }
       case 'magpie': for (let i = 0; i < 6; i++) { this.noise(d, t + i * 0.11, 0.07, 0.16, 'bandpass', 1900, 1500, 2.5); this.tone(d, t + i * 0.11, 900, 700, 0.06, 0.04, 'sawtooth'); } break;
+      // the females' own calls (js/data/sexes.js: fsong)
+      case 'cuckooF': for (let i = 0; i < 14; i++) { const f = 1500 - i * 18 + R() * 80; T(i * 0.07, f, f * 0.82, 0.05, 0.07 - i * 0.002, 'sine'); } break; // the bubbling call
+      case 'tawnyF': T(0, 1250, 1450, 0.07, 0.09, 'triangle'); T(0.1, 1450, 2050, 0.17, 0.11, 'triangle'); this.noise(d, t + 0.1, 0.17, 0.03, 'bandpass', 1900, 1900, 3); break; // "ke-wick"
       default: T(0, 4000, 3500, 0.1, 0.05);
     }
   },
