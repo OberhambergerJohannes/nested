@@ -1,0 +1,9 @@
+# Copy to .dev.vars for local testing with `npm run dev` (http://localhost:8787).
+# DEV_LOGIN=1 adds http://localhost:8787/auth/dev?email=you@example.com - a sign-in without Google
+# that only works on localhost. To try real Google sign-in locally, fill in the two GOOGLE_ values and
+# add http://localhost:8787/auth/callback as a redirect URI of your OAuth client.
+DEV_LOGIN=1
+SESSION_SECRET=local-testing-only-not-secret
+ALLOWED_EMAILS=*
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=

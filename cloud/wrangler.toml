@@ -1,0 +1,34 @@
+# Nested on Cloudflare Workers - runs on the free plan (no credit card needed).
+# Setup and deployment: see README.md in this folder.
+name = "nested"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# Bundles the game (../index.html + ../js) into public/ before every deploy and `wrangler dev`.
+[build]
+command = "node build.mjs"
+watch_dir = ["src", "../js", "../index.html"]
+
+# The game files. Requests for them are served straight from Cloudflare's edge: free, and not
+# counted against the Worker's daily request quota.
+[assets]
+directory = "./public"
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "CoopHub"
+
+[[durable_objects.bindings]]
+name = "USERS"
+class_name = "UserData"
+
+# The free plan offers SQLite-backed Durable Objects.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CoopHub", "UserData"]
+
+# Secrets (set with `npm run setup`, or `npx wrangler secret put NAME`) - never commit them:
+#   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET   from Google Cloud Console (README.md, step 3)
+#   SESSION_SECRET                           any long random string (signs the login cookie)
+#   ALLOWED_EMAILS                           who may sign in: "you@gmail.com, friend@gmail.com",
+#                                            "@yourdomain.com" for a whole domain, or "*" for anyone

@@ -4,6 +4,7 @@
 //  HostLink  – co-op host: the World runs in this page; guests connect through the relay server.
 //  GuestLink – co-op guest: talks to the host's World through the relay server.
 // Relay protocol (text frames): host <-> relay "<guestId>|<json>" / "*|<json>", relay control "@cmd|arg".
+// Online (cloud/), the relay vouches for each guest: "@join|<guestId>|<playerToken>" from their Google sign-in.
 
 function wsURL() { return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'; }
 function roomCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
@@ -35,6 +36,7 @@ class HostLink extends LocalLink {
     this.ws = null;
     this.closing = false;
     this.tries = 0;
+    this.verified = new Map(); // guestId -> player token the relay vouches for
     world.out = {
       send: (pid, msg) => {
         if (pid === this.pid) { this.inbox.push(JSON.parse(JSON.stringify(msg))); return; }
@@ -55,6 +57,7 @@ class HostLink extends LocalLink {
     let ws;
     try { ws = new WebSocket(url); } catch (e) { this.inbox.push({ t: 'link', what: 'error', reason: 'Could not reach the co-op server.' }); return; }
     this.ws = ws;
+    Cloud.keepAlive(ws);
     ws.onmessage = (e) => this.onRelay(String(e.data));
     ws.onclose = () => {
       if (this.ws !== ws) return;
@@ -76,7 +79,11 @@ class HostLink extends LocalLink {
         this.code = roomCode();
         this.retrying = false;
         this.connect();
+      } else if (cmd === 'join') {
+        const [gid, token] = arg.split('|');
+        if (token) this.verified.set(gid, token);
       } else if (cmd === 'leave') {
+        this.verified.delete(arg);
         const pid = 'g' + arg;
         if (this.world.players.has(pid)) { this.world.leave(pid); this.world.flush(); }
       }
@@ -90,6 +97,8 @@ class HostLink extends LocalLink {
     if (!msg || typeof msg !== 'object') return;
     if (msg.t === 'hello') {
       if (this.world.players.size >= MAX_PLAYERS) { this.ws.send(pid.slice(1) + '|' + JSON.stringify({ t: 'full' })); return; }
+      // a signed-in guest is who the relay says they are, so their bag and rank follow their account
+      if (this.verified.has(pid.slice(1))) msg.token = this.verified.get(pid.slice(1));
       this.world.join(pid, msg);
       this.world.flush();
     } else this.world.handle(pid, msg);
@@ -107,6 +116,7 @@ class GuestLink {
     try { ws = new WebSocket(wsURL() + '?role=guest&room=' + encodeURIComponent(code)); }
     catch (e) { this.inbox.push({ t: 'link', what: 'closed', reason: 'Could not reach the co-op server.' }); return; }
     this.ws = ws;
+    Cloud.keepAlive(ws);
     ws.onopen = () => ws.send(JSON.stringify(hello));
     ws.onmessage = (e) => {
       const d = String(e.data);

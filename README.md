@@ -2,7 +2,7 @@
 
 **A cozy pixel-art life sim about bringing birds back to a valley.**
 Find clues about 67 real European birds, gather the exact materials each one uses for its nest,
-create the habitat it needs — and watch eggs hatch and chicks fledge. Play alone or build habitats together in co-op.
+create the habitat it needs — and watch eggs hatch and chicks fledge. Play alone or build habitats together in co-op — offline, or online with Google sign-in on free hosting.
 
 ![Gameplay](assets/screenshot-garden.png)
 
@@ -13,9 +13,16 @@ No external assets, libraries or frameworks.
 
 ## Play
 
+### Online (sign in with Google, free hosting)
+The `cloud/` folder puts Nested on the internet at an address like `https://nested.your-name.workers.dev`, on
+Cloudflare's free plan (no credit card, nothing that could ever be charged). Players sign in with their Google account,
+their valleys are saved to that account so they can play on any computer, and co-op works over the internet.
+Only the Google accounts you list can sign in. Setup takes about 15 minutes: see **[cloud/README.md](cloud/README.md)**.
+
 ### Solo (no install)
 Double-click **`index.html`** (or `dist/nested.html`, a single-file build) to open it in Chrome, Firefox, Edge or Safari.
-Saves are stored in your browser (3 save slots).
+Saves are stored in your browser (3 save slots). **Export** next to a valley downloads it as a file (a backup, or to move it to
+another computer or online), and **Import file** opens one in an empty slot.
 
 ### Co-op (play together on your network)
 Requires Python 3 (pre-installed on macOS and most Linux distros; on Windows get it from python.org). Nothing else.
@@ -30,7 +37,7 @@ python3 server.py            # then open the printed address, e.g. http://192.16
    The day ends when everyone has gone to bed.
 
 Up to 6 players. Use `python3 server.py --port 9000` if port 8080 is busy.
-(To play over the internet, forward the port on the host's router or use a VPN such as Tailscale.)
+(To play over the internet, host the online version, see above, or forward the port on the host's router or use a VPN such as Tailscale.)
 
 ---
 
@@ -273,6 +280,7 @@ principles to test, not proven laws.
 ```
 index.html          the game (loads the scripts below)
 server.py           co-op server: static files + WebSocket relay (Python standard library only)
+cloud/              the online version: a Cloudflare Worker with Google sign-in, cloud saves and the co-op relay
 build.py            bundles everything into dist/nested.html
 js/core/            helpers and constants
 js/data/            species, items, plants, villagers & their routes, side quests, landmarks, letters,
@@ -280,13 +288,13 @@ js/data/            species, items, plants, villagers & their routes, side quest
 js/sim/             map generation, rules and the authoritative World (runs on the solo player / co-op host)
 js/art/             code that draws all pixel art: birds, terrain, trees, buildings, people, icons, font
 js/client/          rendering, input, sound and lofi music synthesis, UI screens, nest cam, festivals, HUD, game loop
-js/net/             solo / host / guest links
+js/net/             solo / host / guest links, and cloud mode (sign-in and saves in the player's account)
 assets/             PNG sprite sheets exported from the art code (for viewing/reuse)
 tools/              developer tools (headless-Chrome tests, art export)
 ```
 
-The host's browser runs the authoritative world simulation; the Python server only relays messages,
-so solo and co-op use exactly the same game code.
+The host's browser runs the authoritative world simulation; the Python server (or, online, the Cloudflare Worker) only
+relays messages, so solo and co-op, offline and online, use exactly the same game code.
 
 **Adding a bird:** add an entry to `SPECIES` in `js/data/species.js` (colours for one of the body templates in
 `js/art/birds.js`, nest site, materials, habitat needs, three clues and facts) and a song pattern in `js/client/audio.js`.

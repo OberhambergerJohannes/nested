@@ -111,29 +111,91 @@ class TitleScreen {
     const bw = 132, bh = 16;
     let y = ly + 58;
     const bx = Math.floor(v.w / 2 - bw / 2);
-    if (ui.button('t:solo', 'Play Solo', bx, y, bw, bh, { icon: SPR.ui('home') })) G.openModal(new SlotScreen('solo'));
-    y += bh + 4;
-    const coop = G.server;
-    if (ui.button('t:host', 'Host Co-op', bx, y, bw, bh, { icon: SPR.ui('people'), disabled: !coop, tip: coop ? 'Start your valley and let friends join over the network.' : 'Co-op needs the little server: run  python3 server.py  and open the address it prints.' })) G.openModal(new SlotScreen('host'));
-    y += bh + 4;
-    if (ui.button('t:join', 'Join Co-op', bx, y, bw, bh, { icon: SPR.ui('chat'), disabled: !coop, tip: coop ? 'Join a friend\'s valley.' : 'Co-op needs the little server: run  python3 server.py  and open the address it prints.' })) G.openModal(new JoinScreen());
-    y += bh + 4;
+    // online (cloud mode), the play buttons wait until the player has signed in with Google
+    if (Cloud.enabled && Cloud.drawTitleMenu(ui, bx, y, bw, bh)) y += 3 * (bh + 4);
+    else {
+      if (ui.button('t:solo', 'Play Solo', bx, y, bw, bh, { icon: SPR.ui('home') })) G.openModal(new SlotScreen('solo'));
+      y += bh + 4;
+      const coop = G.server, where = Cloud.enabled ? 'over the internet' : 'over the network';
+      if (ui.button('t:host', 'Host Co-op', bx, y, bw, bh, { icon: SPR.ui('people'), disabled: !coop, tip: coop ? 'Start your valley and let friends join ' + where + '.' : 'Co-op needs the little server: run  python3 server.py  and open the address it prints.' })) G.openModal(new SlotScreen('host'));
+      y += bh + 4;
+      if (ui.button('t:join', 'Join Co-op', bx, y, bw, bh, { icon: SPR.ui('chat'), disabled: !coop, tip: coop ? 'Join a friend\'s valley.' : 'Co-op needs the little server: run  python3 server.py  and open the address it prints.' })) G.openModal(new JoinScreen());
+      y += bh + 4;
+    }
     if (ui.button('t:help', 'How to Play', bx, y, bw / 2 - 2, bh)) G.openModal(new HelpScreen());
     if (ui.button('t:set', 'Settings', bx + bw / 2 + 2, y, bw / 2 - 2, bh)) G.openModal(new SettingsScreen());
+    if (Cloud.enabled) Cloud.drawAccount(ui);
     ui.text('v' + GAME_VERSION + ' · all art & sound made in code', v.w - 3, v.h - 10, UI_COL.ink, { align: 'right' });
     nowPlayingLabel(ui, v);
   }
 }
 
 // ===================================================================== save slots
+// Saves live in this browser - or, online, in the player's Google account (see js/net/cloud.js).
 const Saves = {
   key(i) { return 'nested.save.' + i; },
-  load(i) { try { const s = localStorage.getItem(this.key(i)); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
+  load(i) {
+    if (Cloud.enabled) return Cloud.load(i);
+    try { const s = localStorage.getItem(this.key(i)); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+  },
   save(i, data) {
+    if (Cloud.enabled) return Cloud.save(i, data);
     try { localStorage.setItem(this.key(i), JSON.stringify(data)); return true; }
     catch (e) { console.warn('save failed', e); return false; }
   },
-  remove(i) { try { localStorage.removeItem(this.key(i)); } catch (e) { /* ignore */ } },
+  remove(i) {
+    if (Cloud.enabled) { Cloud.remove(i); return; }
+    try { localStorage.removeItem(this.key(i)); } catch (e) { /* ignore */ }
+  },
+  // the diary (every message of a valley) is kept with its save slot
+  loadDiary(i) {
+    if (Cloud.enabled) return Cloud.loadDiary(i);
+    try { return JSON.parse(localStorage.getItem('nested.diary.' + i) || '[]') || []; } catch (e) { return []; }
+  },
+  saveDiary(i, diary) {
+    if (Cloud.enabled) { Cloud.saveDiary(i, diary); return; }
+    try { localStorage.setItem('nested.diary.' + i, JSON.stringify(diary)); } catch (e) { /* ignore */ }
+  },
+  // A valley as a file: a backup, or a way to take it to another computer (or online)
+  exportFile(i) {
+    const save = this.load(i);
+    if (!save) return;
+    const file = JSON.stringify({ nested: 'valley', v: 1, token: Profile.token(), save, diary: this.loadDiary(i) });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([file], { type: 'application/json' }));
+    a.download = 'nested-' + (String(save.name || '').replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'valley') + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  },
+  importFile(i, done) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.onchange = () => {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      f.text().then((text) => {
+        const file = JSON.parse(text);
+        const save = file && file.nested === 'valley' ? file.save : file;
+        if (!save || typeof save.tiles !== 'string' || !Array.isArray(save.objs) || !save.time) throw new Error('not a valley');
+        World.fromSave(JSON.parse(JSON.stringify(save))); // throws if this game can't open it
+        // whoever exported it carries on as themselves here (players are known by browser, or by account online)
+        const me = Profile.token();
+        if (file.token && file.token !== me && save.players && save.players[file.token]) {
+          save.players[me] = save.players[file.token];
+          delete save.players[file.token];
+        }
+        save.savedAt = Date.now();
+        this.save(i, save);
+        this.saveDiary(i, Array.isArray(file.diary) ? file.diary.slice(-150) : []);
+        G.toast('Imported "' + save.name + '".', 'star');
+        if (done) done();
+      }).catch((e) => { console.warn(e); G.toast('That file isn\'t a Nested valley.', 'no'); });
+    };
+    input.click();
+  },
   meta(i) {
     const d = this.load(i);
     if (!d) return null;
@@ -145,11 +207,16 @@ const Saves = {
 
 const Profile = {
   get() {
+    if (Cloud.enabled) return Cloud.profile;
     try { const p = JSON.parse(localStorage.getItem('nested.profile') || 'null'); if (p) return p; } catch (e) { /* ignore */ }
     return null;
   },
-  set(p) { try { localStorage.setItem('nested.profile', JSON.stringify(p)); } catch (e) { /* ignore */ } },
+  set(p) {
+    if (Cloud.enabled) { Cloud.setProfile(p); return; }
+    try { localStorage.setItem('nested.profile', JSON.stringify(p)); } catch (e) { /* ignore */ }
+  },
   token() {
+    if (Cloud.enabled) return Cloud.token;
     let t = null;
     try { t = localStorage.getItem('nested.token'); } catch (e) { /* ignore */ }
     if (!t) { t = makeToken(); try { localStorage.setItem('nested.token', t); } catch (e) { /* ignore */ } }
@@ -158,11 +225,14 @@ const Profile = {
 };
 
 class SlotScreen {
-  constructor(mode) { this.mode = mode; this.metas = [1, 2, 3].map((i) => Saves.meta(i)); this.defaultFocus = this.metas[0] ? 'sl:play0' : 'sl:new0'; }
+  constructor(mode) { this.mode = mode; this.refresh(); this.defaultFocus = this.metas[0] ? 'sl:play0' : 'sl:new0'; }
+  refresh() { this.metas = [1, 2, 3].map((i) => Saves.meta(i)); this.ver = Cloud.ver; }
   draw(ui) {
+    if (this.ver !== Cloud.ver) this.refresh(); // online saves can arrive or change while this is open
     const fr = windowFrame(ui, 'sl', 260, 170, { title: this.mode === 'host' ? 'Host a valley' : 'Choose a valley' });
     if (!fr) return;
     const [x, y, w] = fr;
+    const bx = x + w - 106;
     for (let i = 0; i < 3; i++) {
       const m = this.metas[i];
       const by = y + 24 + i * 46;
@@ -172,13 +242,15 @@ class SlotScreen {
         ui.text(m.date, x + 16, by + 17, UI_COL.inkSoft);
         ui.icon(SPR.ui('star'), x + 14, by + 25);
         ui.text(m.species + '/' + SPECIES.length + ' species nested', x + 31, by + 29, UI_COL.inkSoft);
-        if (ui.button('sl:play' + i, 'Play', x + w - 92, by + 7, 70, 14)) { G.startHosting(this.mode, i + 1, null); return; }
-        if (ui.button('sl:del' + i, 'Delete', x + w - 92, by + 23, 70, 13)) {
-          G.openModal(new ConfirmScreen('Delete "' + m.name + '" forever?', () => { Saves.remove(i + 1); this.metas[i] = null; }));
+        if (ui.button('sl:play' + i, 'Play', bx, by + 7, 84, 14)) { G.startHosting(this.mode, i + 1, null); return; }
+        if (ui.button('sl:exp' + i, 'Export', bx, by + 23, 41, 13, { tip: 'Download this valley as a file: a backup, or to take it to another computer.' })) Saves.exportFile(i + 1);
+        if (ui.button('sl:del' + i, 'Delete', bx + 43, by + 23, 41, 13)) {
+          G.openModal(new ConfirmScreen('Delete "' + m.name + '" forever?', () => { Saves.remove(i + 1); this.refresh(); }));
         }
       } else {
         ui.text('Empty slot', x + 16, by + 10, UI_COL.muted);
-        if (ui.button('sl:new' + i, 'New valley', x + w - 92, by + 14, 70, 14)) { G.openModal(new CreateScreen({ newWorld: true, slot: i + 1, mode: this.mode })); return; }
+        if (ui.button('sl:new' + i, 'New valley', bx, by + 7, 84, 14)) { G.openModal(new CreateScreen({ newWorld: true, slot: i + 1, mode: this.mode })); return; }
+        if (ui.button('sl:imp' + i, 'Import file', bx, by + 23, 84, 13, { tip: 'Open a valley exported from Nested, on this or another computer.' })) Saves.importFile(i + 1, () => this.refresh());
       }
     }
   }
@@ -264,7 +336,7 @@ class CreateScreen {
   constructor(o) {
     this.o = o;
     const p = Profile.get() || { name: '', look: {} };
-    this.name = p.name || '';
+    this.name = p.name || (Cloud.enabled ? Cloud.suggestedName() : '');
     this.st = { look: cleanLook(p.look), tab: 0 };
     if (!p.name) this.st.look = Object.assign(cleanLook({}), { skin: 1, hair: 1 });
     this.valley = 'Featherbrook';
@@ -344,7 +416,7 @@ class JoinScreen {
     ui.text('Room code', x + 12, by + 3, UI_COL.inkSoft);
     this.code = ui.textField('jn:code', this.code.toUpperCase(), x + 72, by, 60, 4, { placeholder: 'ABCD' }).toUpperCase();
     if (ui.button('jn:go', 'Join', x + 140, by, 50, 14, { disabled: this.code.length !== 4 })) { this._join(this.code); return; }
-    ui.text('Players on your network can open this page and join.', x + 12, y + h - 18, UI_COL.muted);
+    ui.text(Cloud.enabled ? 'Friends on the guest list can sign in here and join.' : 'Players on your network can open this page and join.', x + 12, y + h - 18, UI_COL.muted);
   }
   // check name and look (prefilled from the profile), then join
   _join(code) {
@@ -474,7 +546,8 @@ class SettingsScreen {
 class PauseScreen {
   constructor() { this.pause = true; }
   draw(ui) {
-    const [x, y, w, h] = centered(ui.view, 170, G.roomCode ? 191 : 169);
+    const cloudLine = Cloud.enabled && G.isHost;
+    const [x, y, w, h] = centered(ui.view, 170, (G.roomCode ? 191 : 169) + (cloudLine ? 10 : 0));
     ui.panel('paper', x, y, w, h);
     ui.text('Paused', x + w / 2, y + 8, UI_COL.ink, { align: 'center' });
     if (G.state && G.state.players.size > 1) ui.text('(time keeps running in co-op)', x + w / 2, y + 18, UI_COL.muted, { align: 'center' });
@@ -489,7 +562,9 @@ class PauseScreen {
     if (G.roomCode) {
       ui.text('Room code: ' + G.roomCode, x + w / 2, cy + 2, UI_COL.blue, { align: 'center' });
       ui.text('Friends: open ' + location.host, x + w / 2, cy + 12, UI_COL.muted, { align: 'center' });
+      cy += 22;
     }
+    if (cloudLine) ui.text(Cloud.statusText(), x + w / 2, cy + 4, UI_COL.muted, { align: 'center' });
   }
 }
 

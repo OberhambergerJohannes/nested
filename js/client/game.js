@@ -89,7 +89,15 @@ class Game {
       const link = document.querySelector('link[rel=icon]');
       if (link) link.href = cv.toDataURL();
     } catch (e) { /* ignore */ }
-    if (location.protocol.startsWith('http')) {
+    if (Cloud.enabled) {
+      Cloud.start();
+      // phones and tablets rarely fire beforeunload: save whenever the game is hidden
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'hidden') return;
+        if (this.isHost && this.link && this.link.world && this.link.world.onSave) this.link.world.onSave();
+        Cloud.flush();
+      });
+    } else if (location.protocol.startsWith('http')) {
       this.fetchRooms().then(() => { this.server = true; }).catch(() => { this.server = false; });
     }
     window.addEventListener('beforeunload', () => { if (this.isHost && this.link && this.link.world && this.link.world.onSave) this.link.world.onSave(); });
@@ -193,11 +201,9 @@ class Game {
     world.onSave = () => { if (!Saves.save(slot, world.serialize())) this.toast('Saving failed (browser storage full?)', 'no'); };
     world.msPerMin = (DAY_SPEEDS[this.prefs.day] || DAY_SPEEDS[0]).ms;
     // the diary is kept with the save slot
-    const dkey = 'nested.diary.' + slot;
-    this.diary = [];
-    if (!newName) { try { this.diary = JSON.parse(localStorage.getItem(dkey) || '[]') || []; } catch (e) { this.diary = []; } }
+    this.diary = newName ? [] : Saves.loadDiary(slot);
     const save = world.onSave;
-    world.onSave = () => { save(); try { localStorage.setItem(dkey, JSON.stringify(this.diary.slice(-150))); } catch (e) { /* ignore */ } };
+    world.onSave = () => { save(); Saves.saveDiary(slot, this.diary.slice(-150)); };
     this.isHost = true;
     this.slot = slot;
     this.closeAll();
@@ -220,6 +226,7 @@ class Game {
       if (this.isHost && this.link.world && this.link.world.onSave) this.link.world.onSave();
       this.link.close();
     }
+    if (Cloud.enabled) Cloud.flush();
     this.link = null;
     this.state = null;
     this.mode = 'title';
