@@ -143,6 +143,8 @@ const MIGRANTS = {
     { name: 'Northern Lapwings', n: [20, 80], form: 'loose', song: 'lapwing', v: 1.2 },
     { name: 'Skylarks', n: [6, 25], form: 'loose', song: 'skylark', v: 1.1 },
     { name: 'Meadow Pipits', n: [8, 30], form: 'loose', song: 'tsip', v: 1.1 },
+    { name: 'Fieldfares', n: [15, 60], form: 'loose', song: 'fieldfare', v: 1.2 },
+    { name: 'Redwings', n: [10, 50], form: 'loose', song: 'redwing', v: 1.2 },
   ],
   spring: [
     { name: 'Common Cranes', n: [12, 40], form: 'v', big: true, song: 'crane', v: 1.0 },

@@ -105,6 +105,7 @@ describe('birds', () => {
         ok(b.body in BIRD_T, at + 'unknown body template ' + b.body);
         if (b.beak) ok(b.beak in BEAKS, at + 'unknown beak ' + b.beak);
         if (b.crest) ok(b.crest in CRESTS, at + 'unknown crest ' + b.crest);
+        for (const mod of b.mods || []) ok(mod in D('BIRD_MODS'), at + 'unknown art change ' + mod);
         ok(b.col && typeof b.col === 'object', at + 'no colours');
         for (const [k, v] of Object.entries(b.col || {})) ok(PAL_LETTERS.includes(k) && HEX.test(v), at + 'bad colour ' + k + ':' + v);
       }
@@ -129,13 +130,13 @@ describe('males and females', () => {
   });
 
   test('entries are valid', () => {
-    const MODS = D('SEX_MODS'), CRESTS = D('CRESTS');
+    const MODS = D('BIRD_MODS'), CRESTS = D('CRESTS');
     none(problems((ok) => {
       for (const [id, s] of Object.entries(SEXES)) {
         const at = id + ': ';
         ok(['clear', 'subtle', 'alike'].includes(s.look), at + 'look must be clear, subtle or alike');
-        if (s.look === 'alike') ok(isStr(s.same), at + 'look-alikes need "same" text');
-        else ok(isStr(s.m) && isStr(s.f), at + 'needs the male (m) and female (f) descriptions');
+        if (s.same != null) ok(s.look === 'alike' && isStr(s.same), at + '"same" is a note for look-alikes');
+        if (s.look !== 'alike') ok(isStr(s.m) && isStr(s.f), at + 'needs the male (m) and female (f) descriptions');
         if (s.look === 'alike') ok(!s.fem && !s.mal && !s.mods && !s.fcrest, at + 'looks alike but has male/female art');
         else ok(s.fem || s.mal || s.mods || s.fcrest, at + 'looks different but has no male/female art');
         if (s.incub) ok(['f', 'fm', 'both', 'one'].includes(s.incub), at + 'bad incub ' + s.incub);

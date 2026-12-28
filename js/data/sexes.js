@@ -9,7 +9,8 @@
 // nothing either.
 //
 // look   'clear': easy to tell apart · 'subtle': you need a good look · 'alike': not by their plumage
-// m, f   what the male and the female look like · same: the note when they look alike
+// m, f   what the male and the female look like · same: what (little) tells look-alikes apart (left out:
+//        they just look alike)
 // life   family life: who builds, who incubates, who feeds
 // incub  who keeps the eggs warm: 'f' the female alone · 'fm' mostly her · 'both' in turns ·
 //        'one' a single parent (the other leaves)
@@ -22,8 +23,8 @@
 // sing   who sings the song you hear: 'm' only (or almost only) the male · 'both' · 'f' only the female
 // fsong  a different call for the female (see Audio2.song)
 // mal / fem / juv / eclipse   palette changes (region letters as in js/art/birds.js) for the male, the
-//        female, the young, and the male's drab summer plumage
-// mods   little pixel changes per sex (SEX_MODS in js/art/birds.js) · fcrest: the female's crest
+//        female, the young, and the male's drab plumage in the seasons eclipse.s (on top of hers)
+// mods   little pixel changes per sex (BIRD_MODS in js/art/birds.js) · fcrest: the female's crest
 
 const SEXES = {
   // ---------------------------------------------------------------- nesting species
@@ -58,7 +59,6 @@ const SEXES = {
   },
   songthrush: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She builds the mud-lined cup and incubates alone; both parents feed the chicks.',
     incub: 'f', feed: 'both', sing: 'm',
   },
@@ -70,7 +70,6 @@ const SEXES = {
   },
   wren: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'He builds several domed "cock nests" and sings by them; she picks one, lines it with feathers and incubates alone. She feeds the chicks; he helps once they have left the nest. Many males have two or more mates.',
     incub: 'f', feed: 'f', sing: 'm',
   },
@@ -85,7 +84,6 @@ const SEXES = {
   },
   martin: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'Both build the mud nest under the eaves, beakful by beakful. She does most of the incubating; both feed the chicks.',
     incub: 'fm', feed: 'both', sing: 'both',
   },
@@ -125,7 +123,6 @@ const SEXES = {
   },
   longtailed: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'Both build the domed nest of moss, lichen, cobwebs and feathers — it can take a month. She incubates while he feeds her. Relatives of the male that failed to breed often help feed the chicks.',
     incub: 'f', mate: true, feed: 'both', sing: 'both',
   },
@@ -140,7 +137,6 @@ const SEXES = {
   },
   reedwarbler: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She weaves the deep cup between reed stems on her own. Both incubate, but only she sits at night; both feed the chicks. Males come back from Africa two or three weeks before the females.',
     incub: 'both', night: 'f', feed: 'both', sing: 'm',
   },
@@ -160,13 +156,11 @@ const SEXES = {
   },
   plover: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'He scrapes several hollows and she chooses one. Both incubate and both guard the chicks, luring predators away from them.',
     incub: 'both', feed: 'self', sing: 'both',
   },
   nightingale: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She builds the nest low in thick cover and incubates alone; both feed the chicks. Only the male sings — and unpaired males sing right through the night.',
     incub: 'f', feed: 'both', sing: 'm',
   },
@@ -178,7 +172,6 @@ const SEXES = {
   },
   sandmartin: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'Both dig the tunnel into the bank, both incubate and both feed the chicks.',
     incub: 'both', feed: 'both', sing: 'both',
   },
@@ -236,7 +229,6 @@ const SEXES = {
   },
   heron: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'He gathers the sticks and she builds the nest. Both incubate, for about 25 days, and both feed the chicks.',
     incub: 'both', feed: 'both', sing: 'both',
   },
@@ -351,7 +343,6 @@ const SEXES = {
   },
   scopsowl: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She incubates alone; both feed the chicks. Both sexes whistle.',
     incub: 'f', feed: 'both', sing: 'both',
   },
@@ -389,7 +380,6 @@ const SEXES = {
   },
   jay: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'Both build the nest. She incubates while he brings her food; both feed the chicks.',
     incub: 'f', mate: true, feed: 'both', sing: 'both',
   },
@@ -405,13 +395,11 @@ const SEXES = {
   },
   grebe: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'Pairs court with mirrored dances. Both build the floating nest, both incubate, and both feed the chicks, which often ride on a parent\'s back.',
     incub: 'both', feed: 'both', sing: 'both',
   },
   tern: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'He courts her with gifts of fish. He makes a scrape and she shapes it; both incubate, she more. Mothers tend the chicks while fathers bring the fish.',
     incub: 'fm', mate: true, feed: 'mf', sing: 'both',
   },
@@ -464,7 +452,6 @@ const SEXES = {
   },
   spottedfly: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She does most of the building and all of the incubating; both feed the chicks.',
     incub: 'f', feed: 'both', sing: 'm',
   },
@@ -513,6 +500,102 @@ const SEXES = {
     life: 'She incubates alone; for the first three weeks the male brings all the food. Males sing to advertise a nest hole, and often come back to the same site year after year.',
     incub: 'f', mate: true, feed: 'mf', sing: 'm',
   },
+  dunnock: {
+    look: 'alike',
+    same: 'Males and females look alike: both sexes are coloured the same.',
+    life: 'The nest is hidden low in a thicket. The female does nearly all the incubating; then both parents feed the chicks. Often a female has two males, and the second may help to feed them too.',
+    incub: 'f', feed: 'both', sing: 'm',
+  },
+  greenfinch: {
+    look: 'clear',
+    m: 'Bright olive-green, with yellow flashes on the wings and tail.',
+    f: 'Duller and browner, with less yellow.',
+    life: 'She builds the nest, with her mate keeping her company, and incubates alone while he feeds her on the nest. Both feed the chicks. The male sings.',
+    incub: 'f', mate: true, feed: 'both', sing: 'm',
+    fem: { c: '#7a7a56', n: '#7a7a56', f: '#8a8a62', m: '#6e6c4e', i: '#8a8a62', t: '#9a9a70', r: '#a2a074', s: '#a2a074', z: '#8a8a5e', y: '#bcb890', k: '#6e6c4c', x: '#d8c862', u: '#94985c' },
+  },
+  coaltit: {
+    look: 'alike',
+    life: 'She incubates alone; then both parents feed the chicks. The male does most of the singing.',
+    incub: 'f', feed: 'both', sing: 'm',
+  },
+  mistlethrush: {
+    look: 'alike',
+    life: 'She builds the nest, sometimes with his help, and does most of the incubating; both feed the chicks. The male sings.',
+    incub: 'fm', feed: 'both', sing: 'm',
+  },
+  treesparrow: {
+    look: 'alike',
+    same: 'Males and females look alike: both have the chestnut cap and the black cheek spot.',
+    life: 'Both build the nest and both incubate, she the larger share; both feed the chicks.',
+    incub: 'fm', feed: 'both', sing: 'both',
+  },
+  reedbunting: {
+    look: 'clear',
+    m: 'A black head with a white collar and moustache. After the autumn moult, pale feather tips hide the black until they wear off over the winter.',
+    f: 'A brown, streaky head with no black.',
+    life: 'She builds the nest alone, with him keeping her company, and incubates alone; both feed the chicks. The male sings.',
+    incub: 'f', feed: 'both', sing: 'm',
+    fem: { c: '#7a5a3a', n: '#c8b8a0', f: '#8a6a4a', m: '#5a4430', t: '#e8dcc8', g: '#3a2c20', h: '#e8dcc8', b: '#5a4a3e', r: '#e0d4c0', s: '#e0d4c0', z: '#7a5a3a', y: '#ece4d6' },
+    eclipse: { s: [AUTUMN], col: { c: '#3a2e24', f: '#4a3a2c', m: '#2e241c', g: '#2e241c', t: '#6a5a4a', n: '#dcd2c2' } },
+  },
+  coot: {
+    look: 'alike',
+    same: 'Males and females look alike — but their calls differ: hers is a croaking "krök", his a high, sharp "pix".',
+    life: 'He brings most of the material and she builds it in; he often makes one or two extra platforms to rest on. Both incubate, she longer and more often, and both feed the chicks.',
+    incub: 'both', feed: 'both', sing: 'both', fsong: 'cootF',
+  },
+  reedling: {
+    look: 'clear',
+    m: 'A pale grey head with a drooping black moustache, and black under the tail.',
+    f: 'Paler, with a browner head: no moustache, and no black under the tail.',
+    life: 'Both build the cup-shaped nest and take turns on the eggs; both feed the chicks.',
+    incub: 'both', feed: 'both', sing: 'both',
+    fem: { c: '#c4a888', n: '#c4a888', f: '#e6d8c8', m: '#c4a888', i: '#c4a888', t: '#f0e8dc', r: '#e6d6c4', s: '#e6d6c4', z: '#e6d6c4' },
+  },
+  oystercatcher: {
+    look: 'alike',
+    life: 'The nest is a bare scrape. Both incubate, and both feed the chicks, which leave the nest soon after hatching.',
+    incub: 'both', feed: 'both', sing: 'both',
+  },
+  wryneck: {
+    look: 'alike',
+    life: 'No nest is built: the eggs lie on the floor of the hole. While she is laying only the female warms them; then both take turns, she the larger share. Both feed the chicks, and pairs often sing in a duet.',
+    incub: 'fm', feed: 'both', sing: 'both',
+  },
+  sparrowhawk: {
+    look: 'clear',
+    m: 'Slate-grey above, with orange cheeks and fine orange barring below.',
+    f: 'Grey-brown above, with grey-brown barring below. She is up to 25% bigger, and up to twice as heavy.',
+    life: 'The male does most of the building. She incubates almost entirely alone while he hunts for both of them; later both hunt for the chicks.',
+    incub: 'f', mate: true, feed: 'mf', sing: 'both',
+    fem: { c: '#6a6460', n: '#c8bcb0', f: '#c8bcb0', m: '#5a5450', t: '#f4f0ea', r: '#e8e0d4', s: '#e8e0d4', z: '#6a5a50', y: '#f0ece4', k: '#6a6460', w: '#6a6460', x: '#5a5450', a: '#6a6460', u: '#6a6460' },
+  },
+  goldeneye: {
+    look: 'clear',
+    m: 'Black and white, with a glossy dark green head and a round white spot in front of the golden eye.',
+    f: 'A chocolate-brown head, a white collar and a grey body.',
+    life: 'She incubates alone; the drake leaves before the ducklings hatch. Once the last one has hatched and dried, they jump from the hole and she leads them to the water. His courtship call is a nasal rattle, hers a hoarse "garr".',
+    incub: 'f', feed: 'self', care: 'f', sing: 'both', fsong: 'goldeneyeF',
+    eggs: 'She keeps them warm on her own; the drake has already gone.',
+    chicks: 'The day after hatching they jumped from the box. Their mother leads them on the water, where they find their own food.',
+    mods: { m: ['cheekSpot'] },
+    fem: { c: '#6a3e24', n: '#6a3e24', f: '#6a3e24', m: '#6a3e24', i: '#6a3e24', b: '#3a3a3e', t: '#f4f4f0', r: '#a8a8b0', s: '#a8a8b0', z: '#a8a8b0', y: '#c8c8cc', k: '#6e6e78', w: '#8a8a94', x: '#f4f4f0', u: '#6e6e78' },
+  },
+  blackwoodpecker: {
+    look: 'clear',
+    m: 'All black with a pale bill, and red over the whole crown.',
+    f: 'Red only on the back of the head.',
+    life: 'Both chisel the nest hole. They take turns on the eggs, the male at night, and both feed the chicks.',
+    incub: 'both', night: 'm', feed: 'both', sing: 'both',
+    fem: { c: '#141416' },
+  },
+  peregrine: {
+    look: 'alike',
+    same: 'Males and females look alike, but she is clearly bigger: up to 30% larger.',
+    life: 'No nest is built: the eggs lie in a scrape on the ledge. The female does most of the incubating while the male brings her prey; later both hunt for the chicks.',
+    incub: 'fm', mate: true, feed: 'mf', sing: 'both',
+  },
 
   // ---------------------------------------------------------------- common birds of the valley
   sparrow: {
@@ -547,13 +630,11 @@ const SEXES = {
   },
   littleowl: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She incubates while he brings her food.',
     incub: 'f', mate: true, sing: 'both',
   },
   crow: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She incubates while he brings her food.',
     incub: 'f', mate: true, sing: 'both',
   },
@@ -564,21 +645,27 @@ const SEXES = {
   },
   collareddove: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'Both incubate: the female through the night, the male by day.',
     incub: 'both', night: 'f', sing: 'both',
   },
   rook: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'He finds the sticks and she places them. She incubates while he brings her food.',
     incub: 'f', mate: true, sing: 'both',
+  },
+  fieldfare: {
+    look: 'alike',
+    same: 'Males and females look alike; the female is a little browner.',
+    sing: 'both',
+  },
+  redwing: {
+    look: 'alike',
+    sing: 'both',
   },
 
   // ---------------------------------------------------------------- rare visitors
   hoopoe: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She incubates alone while he brings her food.',
     incub: 'f', mate: true, sing: 'both',
   },

@@ -1,7 +1,7 @@
 # Nested 🪺
 
 **A cozy pixel-art life sim about bringing birds back to a valley.**
-Find clues about 67 real European birds, gather the exact materials each one uses for its nest,
+Find clues about 81 real European birds, gather the exact materials each one uses for its nest,
 create the habitat it needs — and watch eggs hatch and chicks fledge. Play alone or build habitats together in co-op — offline, or online with Google sign-in on free hosting.
 
 ![Gameplay](assets/screenshot-garden.png)
@@ -74,7 +74,11 @@ Prompts above things always tell you what **E** and **F** will do.
 4. **Build the nest** at the right site (press **F** there). The panel shows every habitat need with ✓/✗.
    If the habitat is right and it's the breeding season, a pair moves in, lays eggs, and raises chicks.
 5. When the chicks fledge, the species counts as **nested**, you get a conservation grant, and new birds start visiting.
-   Nest all **67 species** to restore the valley.
+   Nest all **81 species** to restore the valley.
+6. **Old nests** need no tidying, except in nest boxes: an old nest in a hedge, a tree or on the ground falls apart by
+   itself within a few days. Clean out a nest box with one press of **E** (it does every old nest within reach), or just
+   build a new nest in it: that cleans it out first. Birds that come back to their old nests (swallows, martins, owls,
+   storks…) simply refurbish them in the breeding season.
 
 **Nest cam:** every nest you build has a live camera. Press **F** at a nest site (or pick the nest under *Active nests*
 on the journal's **Valley** page) to watch: the nest woven from that species' real materials in its real place — a hedge, a nest
@@ -84,21 +88,22 @@ and plover chicks running about, and a cuckoo chick that dwarfs its foster paren
 Press **Listen** there, or click the bird's portrait in the journal, to hear its song — good birders know them by ear.
 
 **Males and females:** every bird in the valley is a male or a female, drawn and behaving like the real thing. Where
-the sexes look different (42 of the 88 birds) they get their own plumage: the brown female Blackbird, the mottled Mallard
+the sexes look different (48 of the 104 birds) they get their own plumage: the brown female Blackbird, the mottled Mallard
 duck (and the drake's summer "eclipse"), the female Great Spotted Woodpecker without the red nape, the Kingfisher with her
-orange-red lower bill, the shorter-crested Lapwing, the Swallow with shorter streamers, the cob Swan's bigger knob…
+orange-red lower bill, the shorter-crested Lapwing, the Swallow with shorter streamers, the cob Swan's bigger knob, the
+Goldeneye drake's white face spot, the Reed Bunting male whose black head shows again as his feathers wear over the winter…
 At the nest each sex does what it really does: only the female Blackbird or Robin incubates while (for the Robin) he
 brings her food, Great Spotted Woodpecker and Kingfisher pairs swap shifts with one sex sitting through the night, a male
 Wren sings by his cock nests while the female lines the one she picked, the Mallard drake leaves the duck to raise her
 ducklings, most owl and raptor fathers hunt while the mothers brood, and a Penduline Tit brood is raised by one parent alone.
 Only the sex that sings in real life sings in the game: male Blackbirds and Nightingales, the female Mallard's quack,
-the male Cuckoo's "cu-coo" and the female's bubbling call, the Tawny Owl duet. Observing a bird tells you its sex; the
+the male Cuckoo's "cu-coo" and the female's bubbling call, the Tawny Owl duet, the Coot's "pix" (him) and "krök" (her). Observing a bird tells you its sex; the
 journal's **Pair** page shows both side by side with how to tell them apart and who does what, and seeing both sexes of
 12 birds earns the *Telling Them Apart* badge.
 
 Sleep in your cottage to end the day: plants grow, eggs hatch and chicks fledge overnight. Seasons last 7 days.
 Most birds nest in spring and summer — but Barn Owls and Wood Pigeons still breed in autumn, Crossbills breed in **winter**,
-and Grey Herons start building in late winter.
+and Grey Herons start building in late winter. In autumn and winter, flocks of Fieldfares and Redwings arrive from the north.
 
 **Birds of the night:** owls, the nightjar, the nightingale, the corncrake, the water rail and the stone-curlew only show themselves from
 dusk until dawn. Nights are moonlit, not black: the valley turns blue and silver, windows, lanterns and lamp posts glow
@@ -189,7 +194,7 @@ accessories like binoculars, a camera, a scarf, a backpack or a satchel. Hit **S
 ### The birds (spoilers!)
 
 <details>
-<summary>All 67 species with their nests</summary>
+<summary>All 81 species with their nests</summary>
 
 | Bird | Nest site | Materials | Special needs |
 |---|---|---|---|
@@ -260,6 +265,20 @@ accessories like binoculars, a camera, a scarf, a backpack or a satchel. Hit **S
 | Mute Swan | dense reed bed (a huge mound) | grass, dead leaves, sticks | a big stretch of open water |
 | Common Buzzard | broadleaf tree | sticks, twigs, fresh leaves | woodland and rough meadows for voles |
 | Tengmalm's Owl 🌙 | owl box among the pines | none | old conifer forest |
+| Dunnock | shrub | twigs, moss, horsehair | thick hedges to creep about under |
+| European Greenfinch | shrub | twigs, moss, grass, horsehair | shrubs and a few trees |
+| Coal Tit | nest box, 25 mm hole | moss, horsehair | pines all around |
+| Mistle Thrush | broadleaf tree | twig, grass, moss, mud | tall trees and short grass for worms |
+| Eurasian Tree Sparrow | nest box, 28 mm hole | dry grass, feathers | hedges and weedy long grass |
+| Common Reed Bunting | long grass by water | dry grass, moss, horsehair | tall wet grass and a few reeds |
+| Eurasian Coot | dense reed bed | dead leaves, dry grass | open water to dive in |
+| Bearded Reedling | dense reed bed | dry grass, **reed plumes** | a big reed bed |
+| Eurasian Oystercatcher | bare gravel by water | none (a scrape) | wide open ground |
+| Eurasian Wryneck | nest box, 32 mm hole | none (no nest at all) | short grass full of ants, old fruit trees |
+| Eurasian Sparrowhawk | pine | twigs, **bark flakes** | woodland to hunt in |
+| Common Goldeneye | owl box by the water | none (the ducklings jump out!) | a big stretch of open water |
+| Black Woodpecker | broadleaf tree (it carves a hole) | none | big old forest with plenty of dead wood |
+| Peregrine Falcon | rock ledge in the hills | none (a scrape) | a high, steep cliff |
 
 🌙 = only seen from dusk until dawn.
 
@@ -298,17 +317,19 @@ index.html          the game (loads the scripts below)
 server.py           co-op server: static files + WebSocket relay (Python standard library only)
 cloud/              the online version: a Cloudflare Worker with Google sign-in, cloud saves and the co-op relay
 build.py            bundles everything into dist/nested.html
+eslint.config.mjs   the linter's rules (npm run lint)
 js/core/            helpers and constants
 js/data/            species and their males & females, items, plants, villagers & their routes, side quests, landmarks, letters,
                     ranks, badges, gift tastes and notice-board requests — easy to edit
 js/sim/             map generation, rules and the authoritative World (runs on the solo player / co-op host)
 js/art/             code that draws all pixel art: birds, terrain, trees, buildings, people, icons, font
-js/client/          rendering, input, sound and lofi music synthesis, UI screens, nest cam, festivals, HUD, game loop
+js/client/          rendering, input, sound and lofi music synthesis, saves, the screens (menus, journal, shop, nests,
+                    letters, map), nest cam, festivals, HUD, game loop
 js/net/             solo / host / guest links, and cloud mode (sign-in and saves in the player's account)
 assets/             PNG sprite sheets exported from the art code (for viewing/reuse)
 tools/              developer tools (headless-Chrome tests, art export)
-tests/              the automated tests (see Tests below); package.json only installs their tools
-.github/workflows/  the build pipeline on GitHub: builds the game and the online version, then runs the tests
+tests/              the automated tests (see Tests below); package.json only installs their tools and the linter
+.github/workflows/  the build pipeline on GitHub: lints, builds the game and the online version, then runs the tests
 ```
 
 The host's browser runs the authoritative world simulation; the Python server (or, online, the Cloudflare Worker) only
@@ -331,6 +352,7 @@ npm test                      # everything (about a minute)
 npm run test:quick            # only the game rules and saves, no browser (about 15 s)
 npm run test:browser          # the real game in a headless browser
 npm run test:servers          # server.py and the online version
+npm run lint                  # ESLint: unused code, mistakes and loose ends (rules in eslint.config.mjs)
 ```
 
 - **`tests/quick`** (no browser): the game data (every bird with its male and female, items, recipes, plants,
@@ -351,12 +373,14 @@ Tests that need a browser, Python or wrangler are skipped when those are missing
 `.devtmp/test-output/`. The random tests print their seed when they fail: repeat a run with `FUZZ_SEED=...` or
 `MONKEY_SEED=...`.
 
-- **After changing the game**, run `python3 build.py`: a test checks that `dist/nested.html` is up to date.
+- **After changing the game**, run `python3 build.py`: a test checks that `dist/nested.html` is up to date. Run
+  `npm run lint` too: the game's scripts share one global scope, and ESLint knows every name each of them declares,
+  so it catches a misspelt name, a variable or parameter nobody uses, and code that can never run.
 - **Old saves:** `tests/fixtures` holds valleys saved by earlier versions of the game, from the first one on, and the
   tests make sure they still load, keep everything and play on. When a version changes how saves are written,
   commit it and add a save of it: `node tests/make-fixture.mjs --rich --days 14` (a skipped test reminds you).
-- **On GitHub**, the build pipeline (`.github/workflows/ci.yml`) runs on every push, to any branch. It builds the
-  game (`dist/nested.html`, and fails if the committed copy is not the build of the code) and the online version
+- **On GitHub**, the build pipeline (`.github/workflows/ci.yml`) runs on every push, to any branch. It runs ESLint,
+  builds the game (`dist/nested.html`, and fails if the committed copy is not the build of the code) and the online version
   (bundled by wrangler, nothing is deployed), keeps both as downloads on the run's page for 30 days, then runs all
   tests in Firefox and the browser tests in Chrome. A failed browser test's screenshots are kept with the run.
   That is free: public repositories have unlimited minutes, private ones 2,000 a month (a run uses about six), and

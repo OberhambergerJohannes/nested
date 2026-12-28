@@ -4,7 +4,7 @@
 const HUD = {
   itemNameT: 0, lastSel: -1,
 
-  draw(ui, game, dt) {
+  draw(ui, game) {
     const S = game.state, v = ui.view, me = game.me;
     if (!S || !me) return;
     // The panels below change rarely (a new game minute, coins, the bag, a quest update…), so they're

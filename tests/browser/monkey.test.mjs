@@ -5,6 +5,7 @@
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { skipWithoutBrowser, launchBrowser, openGame, fileUrl, startSolo, until, sleep, screenshot, inGame } from '../helpers/browser.mjs';
+import { rng } from '../helpers/rng.mjs';
 
 const SEED = +(process.env.MONKEY_SEED || Date.now() % 100000);
 const SECONDS = +(process.env.MONKEY_SECONDS || 25);
@@ -12,13 +13,6 @@ const SECONDS = +(process.env.MONKEY_SECONDS || 25);
 const AVOID = /^sl:(exp|imp)/;
 const KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyE', 'Space', 'KeyF', 'Enter',
   'Escape', 'Tab', 'KeyJ', 'KeyI', 'KeyB', 'KeyM', 'KeyT', 'KeyQ', 'KeyR', 'Digit1', 'Digit2', 'Digit5', 'Backspace', 'KeyX', 'KeyH'];
-
-function rng(seed) {
-  let s = seed >>> 0;
-  const r = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  r.pick = (a) => a[Math.floor(r() * a.length)];
-  return r;
-}
 
 describe('a monkey at the keyboard (seed ' + SEED + ')', { skip: skipWithoutBrowser() }, () => {
   let browser, page, errors;

@@ -155,6 +155,70 @@ describe('birds in the game', { skip: skipWithoutBrowser() }, () => {
     assert.deepEqual(bad, []);
   });
 
+  t('the nest cam can show every species\' nest, with eggs and with chicks', async () => {
+    const bad = await page.evaluate(async () => {
+      const w = G.link.world, me = G.me, out = [];
+      const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const tx = Math.floor(me.x / TS), ty = Math.floor(me.y / TS) + 6;
+      for (const sp of SPECIES) {
+        for (const st of ['eggs', 'chicks']) {
+          const n = w.addObj({ type: 'nest', kind: sp.id, x: tx, y: ty, host: 0, slot: 0, st, t: 1, eggs: 4, ch: 3, cl: 0, arr: 0, by: 'T', d: 0 });
+          w.flush();
+          G.frameErr = false;
+          G.openModal(new NestScreen(n.id));
+          await frame();
+          G.closeAll();
+          w.removeObj(n); w.flush();
+          if (G.frameErr) out.push(sp.id + ' ' + st);
+        }
+      }
+      return out;
+    });
+    assert.deepEqual(bad, []);
+  });
+
+  t('the journal\'s pair page has room for every bird\'s description', async () => {
+    // after the portraits and the male and female descriptions, at least one line of "Family life" must fit
+    const cramped = await page.evaluate(async () => {
+      const w = G.link.world;
+      for (const sp of SPECIES) { w.journal[sp.id].h = 3; w.ev('jr', sp.id, w.journal[sp.id]); }
+      w.flush();
+      const js = new JournalScreen(0, SPECIES[0].id);
+      G.closeAll(); G.openModal(js);
+      const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const drawPair = JournalScreen.prototype.drawPair, wrap = G.ui.wrap, out = [];
+      let lifeY, bottom;
+      JournalScreen.prototype.drawPair = function (ui, sp, x, y, pw, b) { bottom = b; return drawPair.apply(this, arguments); };
+      G.ui.wrap = function (text, x, y) { if (String(text).startsWith('Family life: ')) lifeY = y; return wrap.apply(this, arguments); };
+      try {
+        for (const sp of SPECIES) {
+          js.sel = sp.id; js.sub = 3; lifeY = null;
+          await frame();
+          if (lifeY == null || bottom - lifeY < 9) out.push(sp.id);
+        }
+      } finally { JournalScreen.prototype.drawPair = drawPair; G.ui.wrap = wrap; G.closeAll(); }
+      return out;
+    });
+    assert.deepEqual(cramped, [], 'the pair page overflows');
+  });
+
+  t('Fieldfares and Redwings come for the autumn and the winter, and leave in spring', async () => {
+    const thrushes = await page.evaluate(async () => {
+      const w = G.link.world, out = {};
+      for (const season of [AUTUMN, WINTER, SPRING, SUMMER]) {
+        // the last night of the season before
+        w.time.season = (season + 3) % 4; w.time.day = DAYS_PER_SEASON;
+        w.newDay(); w.startDay(); w.flush();
+        await new Promise((r) => setTimeout(r, 300));
+        out[SEASON_NAMES[season]] = G.birds.agents.filter((a) => a.sp === 'fieldfare' || a.sp === 'redwing').length;
+      }
+      return out;
+    });
+    assert.ok(thrushes.Autumn > 0 && thrushes.Winter > 0, JSON.stringify(thrushes));
+    assert.equal(thrushes.Spring, 0);
+    assert.equal(thrushes.Summer, 0);
+  });
+
   t('nothing went wrong on the page', async () => {
     await sleep(300);
     assert.deepEqual(errors, []);

@@ -12,7 +12,7 @@ const MAT_ICON = {
   mud(px) { px.ellipse(8, 10, 6, 4.5, '#5e4630'); px.ellipse(7, 8.5, 4, 2.6, '#7c6044'); px.set(5, 7, '#a8906a'); px.set(6, 7, '#a8906a'); px.set(11, 12, '#3e2c1c'); },
   feather(px) { px.thick(4, 13, 12, 3, 3, '#f4f2ee'); px.line(4, 13, 12, 3, '#c8c6c0'); px.line(3, 14, 5, 12, '#8a8a8a'); px.set(12, 2, '#ffffff'); px.set(8, 6, '#ffffff'); },
   wool(px) { for (const [x, y, r] of [[6, 9, 3.5], [10, 8, 3.5], [8, 6, 3], [9, 11, 3]]) px.disc(x, y, r, '#f4f2ee'); for (const [x, y] of [[5, 10], [9, 6], [11, 10], [7, 12]]) px.set(x, y, '#d8d4cc'); },
-  hair(px) { for (let i = 0; i < 4; i++) { let x = 4 + i * 2; for (let y = 2; y < 14; y++) { px.set(x + Math.round(Math.sin(y * 0.7 + i) * 1.2), y, i % 2 ? '#5a3a22' : '#7a5232'); } } },
+  hair(px) { for (let i = 0; i < 4; i++) { const x = 4 + i * 2; for (let y = 2; y < 14; y++) { px.set(x + Math.round(Math.sin(y * 0.7 + i) * 1.2), y, i % 2 ? '#5a3a22' : '#7a5232'); } } },
   silk(px) { for (let a = 0; a < 40; a++) { const t = a * 0.45, r = 1 + a * 0.15; px.set(8 + Math.cos(t) * r, 8 + Math.sin(t) * r, '#f4f8ff'); } px.set(8, 8, '#ffffff'); px.set(3, 3, '#cfe8f4'); px.set(12, 12, '#cfe8f4'); },
   lichen(px) { px.ellipse(8, 9, 6, 4.5, '#9aa088'); for (const [x, y, c] of [[5, 7, '#e8b030'], [9, 6, '#b8c87a'], [11, 10, '#e8b030'], [6, 11, '#c8d898'], [8, 9, '#b8c87a'], [4, 9, '#d8a020']]) { px.set(x, y, c); px.set(x + 1, y, c); } },
   leaves(px) { px.poly([[3, 13], [6, 4], [13, 2], [11, 10]], '#c8662a'); px.line(3, 13, 12, 3, '#8a3e1a'); px.line(6, 9, 9, 10, '#8a3e1a'); px.line(7, 7, 6, 4, '#8a3e1a'); px.set(9, 4, '#e8a040'); },

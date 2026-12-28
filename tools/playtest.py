@@ -5,7 +5,6 @@ Run:  python3 tools/playtest.py [steps...]
 """
 import json
 import os
-import sys
 
 from devtest import Chrome
 

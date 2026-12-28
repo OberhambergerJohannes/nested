@@ -5,9 +5,7 @@
 
 class ClientState {
   constructor() {
-    this.objs = new Map();
-    this.occ = new Int32Array(MAP_W * MAP_H);
-    this.byTile = new Map();
+    idxReset(this);
     this.players = new Map();
     this.animals = new Map();
     this.dirtyTiles = new Set();
@@ -24,9 +22,7 @@ class ClientState {
     this.name = s.name; this.seed = s.seed; this.me = s.you; this.mpm = s.mpm || MS_PER_MIN;
     this.tiles = b64decode(s.tiles);
     this.grass = b64decode(s.grass);
-    this.objs = new Map();
-    this.occ = new Int32Array(MAP_W * MAP_H);
-    this.byTile = new Map();
+    idxReset(this);
     for (const o of s.objs) idxAdd(this, o);
     this.objVer++;
     this.time = s.time; this.weather = s.weather; this.coins = s.coins; this.mats = s.mats;
@@ -48,8 +44,8 @@ class ClientState {
     const old = this.players;
     this.players = new Map();
     for (const p of s.players) {
-      const prev = old.get(p.pid);
-      this.players.set(p.pid, Object.assign({ tx: p.x, ty: p.y, m: 0, a: '', walkT: 0 }, prev || {}, p, { tx: p.x, ty: p.y }));
+      const was = old.get(p.pid);
+      this.players.set(p.pid, Object.assign({ tx: p.x, ty: p.y, m: 0, a: '', walkT: 0 }, was || {}, p, { tx: p.x, ty: p.y }));
     }
     this.animals = new Map();
     for (const a of s.animals || []) this._animal(a);
@@ -193,7 +189,7 @@ class ClientState {
         case 'side': this.side = e[1]; break;
         case 'prog': this.prog = e[1]; break;
         case 'mpm': this.clockMs = this.clockMs * e[1] / (this.mpm || MS_PER_MIN); this.mpm = e[1]; break;
-        case 'xp': game.onXP(e[1], e[2]); break;
+        case 'xp': game.onXP(e[1]); break;
         case 'lvl': game.onLevel(e[1], e[2]); break;
         case 'badges': this.badges = e[1]; break;
         case 'board': this.board = e[1]; break;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="description" content="Nested — a cozy pixel-art life sim about building nests for 67 real European bird species. Solo or co-op.">
+<meta name="description" content="Nested — a cozy pixel-art life sim about building nests for 81 real European bird species. Solo or co-op.">
 <title>Nested — a bird-haven life sim</title>
 <link rel="icon" href="data:,">
 <style>
@@ -74,13 +74,6 @@ function fbm(x, y, seed, oct) {
   return sum / norm;
 }
 
-function shuffle(arr, rnd) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
-  }
-  return arr;
-}
 const pick = (arr, rnd) => arr[Math.floor((rnd ? rnd() : Math.random()) * arr.length)];
 const randInt = (rnd, a, b) => a + Math.floor(rnd() * (b - a + 1));
 
@@ -98,6 +91,8 @@ function b64decode(str) {
 
 // A data table's own entry (never something every object has, like "constructor" or "__proto__")
 function hasKey(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+// The entry for a key that came from a message, or undefined
+function own(o, k) { return hasKey(o, k) ? o[k] : undefined; }
 
 // Messages come from other players' browsers: keep plain values only (and a look made of plain values), so no
 // field can be an object that throws when the code turns it into a number or a string, like {"toString": null}
@@ -120,8 +115,8 @@ function makeToken() {
 }
 
 function fmtClock(min) {
-  let m = Math.floor(min) % 1440;
-  let h = Math.floor(m / 60), mm = Math.floor(m % 60 / 10) * 10;
+  const m = Math.floor(min) % 1440;
+  const h = Math.floor(m / 60), mm = Math.floor(m % 60 / 10) * 10;
   const am = h < 12;
   let hh = h % 12; if (hh === 0) hh = 12;
   return hh + ':' + (mm < 10 ? '0' : '') + mm + (am ? ' am' : ' pm');
@@ -444,13 +439,14 @@ const FLORA = {
                 harvest: { mat: 'fluff', n: 2, seasons: [AUTUMN, WINTER] } },
 };
 
-// Structures that players place. site: which nest-site type they provide.
+// Structures that players place. site: which nest-site type they provide; box: a nest box (an old
+// nest stays in it until someone cleans the box out, see oldNestStays in js/sim/rules.js).
 const STRUCTS = {
-  box_small:  { name: 'Nest Box (25 mm)', site: 'box_small' },
-  box_medium: { name: 'Nest Box (28 mm)', site: 'box_medium' },
-  box_large:  { name: 'Nest Box (32 mm)', site: 'box_large' },
-  box_open:   { name: 'Open-fronted Box', site: 'box_open' },
-  owlbox:     { name: 'Owl Box', site: 'owlbox' },
+  box_small:  { name: 'Nest Box (25 mm)', site: 'box_small', box: true },
+  box_medium: { name: 'Nest Box (28 mm)', site: 'box_medium', box: true },
+  box_large:  { name: 'Nest Box (32 mm)', site: 'box_large', box: true },
+  box_open:   { name: 'Open-fronted Box', site: 'box_open', box: true },
+  owlbox:     { name: 'Owl Box', site: 'owlbox', box: true },
   platform:   { name: 'Stork Platform', site: 'platform' },
   bank:       { name: 'Earth Bank', site: 'bank', solid: true },
   brushpile:  { name: 'Brush Pile', site: 'brushpile', deadwood: true, solid: true },
@@ -495,7 +491,7 @@ const SITES = {
 };
 
 // ---- js/data/species.js ----
-// The 67 nesting birds of Featherbrook Valley. Birds with night: true only show themselves
+// The 81 nesting birds of Featherbrook Valley. Birds with night: true only show themselves
 // from dusk until dawn.
 //
 //  site     – where the nest goes (see SITES)
@@ -508,6 +504,7 @@ const SITES = {
 //  clutch   – eggs laid (in game); incub / nestling – days (game-scaled)
 //  real     – real-world breeding data shown in the journal
 //  hints    – the three collectible clues: 1) who & where  2) nest site  3) materials
+//  mods     – pixel changes to the body template for every look of the bird (BIRD_MODS in js/art/birds.js)
 //
 // Bird-fact sources: general ornithological references (RSPB, BTO, Cornell, HBW summaries).
 
@@ -2163,6 +2160,349 @@ const SPECIES = [
       'Its pale face with raised "eyebrows" makes it look permanently surprised.',
     ],
   },
+  {
+    id: 'dunnock', name: 'Dunnock', latin: 'Prunella modularis', tier: 1,
+    zone: 'garden', present: [0, 1, 2, 3], breed: [SPRING, SUMMER],
+    site: 'shrub', mats: { twig: 2, moss: 2, hair: 1 },
+    hab: [{ k: 'shrubs', n: 4, r: 4, why: 'Thick hedges and shrubs to creep about under' }],
+    terr: 4, clutch: [4, 5], incub: 2, nestling: 2, nest: 'cup',
+    body: 'small', song: 'dunnock', beak: 'thin',
+    col: { o: '#221e1c', c: '#7c6a56', n: '#707884', f: '#8a7862', m: '#5e5244', i: '#707884', b: '#2a2624', t: '#7c8694',
+      r: '#7c8694', s: '#7c8694', z: '#6a5644', y: '#b4b0a8', k: '#7a5a3a', w: '#6e5034', x: '#9a7a54', p: '#4a3a2a',
+      a: '#5a4632', u: '#6e5a42', l: '#c8907a' },
+    egg: { c: '#3e9ed6', s: '#3e9ed6', p: 'none' },
+    real: { clutch: '4–5 eggs', incub: '13–15 days', fledge: '12–14 days' },
+    hints: [
+      'A sparrow-sized bird with a slate-grey head and breast and a streaky brown back creeps mouse-like under the hedges. Look at its bill: thin, not a sparrow\'s seed-cracker.',
+      'Dunnocks hide their nests low down in thick shrubs and hedges.',
+      'The cup is made of twigs and moss and lined with soft hair. The eggs in it are a clear, unspotted blue.',
+    ],
+    facts: [
+      'Males and females look alike: grey-headed and brown-backed, easy to mistake for a sparrow.',
+      'Its love life is famously complicated. A female often has two males, and the second one may help to feed her chicks.',
+      'The female does nearly all of the incubating; then both parents feed the chicks for about two weeks.',
+      'In Britain, Dunnock numbers have fallen by more than 40% since the late 1960s.',
+    ],
+  },
+  {
+    id: 'greenfinch', name: 'European Greenfinch', latin: 'Chloris chloris', tier: 1,
+    zone: 'garden', present: [0, 1, 2, 3], breed: [SPRING, SUMMER],
+    site: 'shrub', mats: { twig: 2, moss: 2, grass: 1, hair: 1 },
+    hab: [{ k: 'shrubs', n: 3, r: 4, why: 'Thick shrubs or hedges to hide the nest' },
+          { k: 'trees', n: 2, r: 5, why: 'Trees to sing from' }],
+    terr: 4, clutch: [4, 5], incub: 2, nestling: 2, nest: 'cup',
+    body: 'small', song: 'greenfinch', beak: 'finch',
+    col: { o: '#1e2814', c: '#6e8a3a', n: '#6e8a3a', f: '#7a9440', m: '#5e7830', i: '#7a9440', b: '#d8bca4', t: '#98b448',
+      r: '#a2bc48', s: '#a2bc48', z: '#a2bc48', y: '#c4d062', k: '#68803a', w: '#7e8c74', x: '#f2d82a', p: '#3a3e36',
+      a: '#4a5034', u: '#a8c040', l: '#c8a898' },
+    egg: { c: '#e8ecf0', s: '#7a3a30', p: 'spots' },
+    real: { clutch: '4–5 eggs', incub: '13–14 days', fledge: '13–16 days' },
+    hints: [
+      'A chunky olive-green finch with bright yellow flashes on its wings and tail. In spring you hear its long, wheezing "dzweee" from the treetops.',
+      'Greenfinches tuck their nests into thick shrubs and hedges.',
+      'The female builds a cup of twigs, moss and grass and lines it with soft hair, while her mate keeps her company.',
+    ],
+    facts: [
+      'Only the male is bright green and yellow. The female is duller and browner.',
+      'While the female incubates, the male feeds her on the nest.',
+      'Since 2005 a parasite disease, trichomonosis, has spread among Greenfinches in Britain and beyond and killed great numbers of them. Keep feeders and bird baths clean!',
+      'In Britain, Greenfinch numbers have fallen by about two thirds since the late 1960s.',
+    ],
+  },
+  {
+    id: 'coaltit', name: 'Coal Tit', latin: 'Periparus ater', tier: 2,
+    zone: 'pines', present: [0, 1, 2, 3], breed: [SPRING, SUMMER],
+    site: 'box_small', mats: { moss: 3, hair: 2 },
+    hab: [{ k: 'pines', n: 4, r: 5, why: 'Conifers to hunt tiny insects in' }],
+    terr: 5, clutch: [6, 9], incub: 2, nestling: 3, nest: 'box',
+    body: 'small', song: 'coaltit',
+    col: { o: '#141418', c: '#141418', n: '#f4f4f0', f: '#f4f4f0', m: '#141418', i: '#141418', b: '#1a1a1e', t: '#141418',
+      r: '#e6dccb', s: '#e6dccb', z: '#e6dccb', y: '#d8c4a4', k: '#6a7480', w: '#66707c', x: '#f4f4f0', p: '#4a5260',
+      a: '#4a5260', u: '#8a8470', l: '#5a6270', g: '#141418', h: '#141418' },
+    egg: { c: '#faf6f2', s: '#b84a3a', p: 'fine' },
+    real: { clutch: '5–12 eggs, usually 8–10', incub: '13–16 days', fledge: '16–19 days' },
+    hints: [
+      'A tiny tit with a black cap and bib, white cheeks and a white patch on the back of its neck flits through the pines, calling a fast, high "tee-chu, tee-chu".',
+      'Coal Tits nest in small holes, often low down: in tree stumps, among roots, even in the ground. A nest box with a 25 mm hole near the pines suits them.',
+      'Inside goes a thick pad of moss, lined with soft hair.',
+    ],
+    facts: [
+      'Its best field mark is the white patch on the nape, the back of the neck.',
+      'Coal Tits often nest close to the ground: in holes in tree stumps or in the earth, or in cracks in rocks.',
+      'The female incubates alone, for 13 to 16 days.',
+      'Males and females look alike. They are at home in conifer woods, picking tiny insects from between the needles.',
+    ],
+  },
+  {
+    id: 'mistlethrush', name: 'Mistle Thrush', latin: 'Turdus viscivorus', tier: 2,
+    zone: 'orchard', present: [0, 1, 2, 3], breed: [SPRING, SUMMER],
+    site: 'tree', mats: { twig: 1, grass: 3, moss: 2, mud: 1 },
+    hab: [{ k: 'trees', n: 4, r: 5, why: 'Tall trees to nest and sing in' },
+          { k: 'lawn', n: 8, r: 6, why: 'Open short grass to hunt worms on' }],
+    terr: 8, clutch: [3, 5], incub: 2, nestling: 2, nest: 'cup',
+    body: 'thrush', song: 'mistlethrush',
+    col: { o: '#2a2018', c: '#8a7a60', n: '#8a7a60', f: '#e8dcc4', m: '#7a6a50', i: '#e8dcc4', b: '#4a3a2a', t: '#f0e6d2',
+      r: '#f0e4c8', s: '#f0e4c8', z: '#3a2c20', y: '#f2ead8', k: '#8a7a5e', w: '#8a7a5e', x: '#c8b898', p: '#6a5a44',
+      a: '#7a6a50', u: '#8a7a5e', l: '#c8a888' },
+    egg: { c: '#c8dcd8', s: '#8a4a3a', p: 'spots' },
+    real: { clutch: 'usually 4 eggs', incub: '15–16 days', fledge: '13–16 days' },
+    hints: [
+      'A big, pale thrush with bold round spots sings loud, wild phrases from the top of a tall tree — even in wind and rain.',
+      'Mistle Thrushes build their nests in the fork of a tree.',
+      'A big cup of grass and moss around a few twigs, with a layer of mud inside.',
+    ],
+    facts: [
+      'Its old name is "Stormcock": it sings after, and sometimes during, wet and windy weather.',
+      'In winter a Mistle Thrush guards "its" mistletoe clump or berry tree against all comers, saving the fruit for hard times.',
+      'Males and females look alike. The female builds the nest, sometimes with his help, and does most of the incubating.',
+      'In Britain its numbers have fallen by almost two thirds since the late 1960s.',
+    ],
+  },
+  {
+    id: 'treesparrow', name: 'Eurasian Tree Sparrow', latin: 'Passer montanus', tier: 2,
+    zone: 'farm', present: [0, 1, 2, 3], breed: [SPRING, SUMMER],
+    site: 'box_medium', mats: { grass: 4, feather: 2 },
+    hab: [{ k: 'shrubs', n: 3, r: 6, why: 'Hedges to shelter in' },
+          { k: 'longgrass', n: 6, r: 7, why: 'Weedy, seedy field edges to feed in' }],
+    terr: 3, clutch: [5, 6], incub: 2, nestling: 2, nest: 'box',
+    body: 'small', song: 'treesparrow', beak: 'finch',
+    col: { o: '#2a1e16', c: '#8a4a2a', n: '#8a4a2a', f: '#f2f0e8', m: '#1a1a1a', b: '#2a2a2a', t: '#1a1a1a',
+      r: '#c8c0b0', s: '#c8c0b0', z: '#c8c0b0', y: '#d8d0c0', k: '#8a5a34', w: '#7a4a2a', x: '#f0ece4', p: '#4a3424',
+      a: '#5a4a3a', u: '#8a7a60', l: '#c8a890', g: '#1a1a1a', h: '#1a1a1a' },
+    egg: { c: '#e4e0d8', s: '#6a5a50', p: 'fine' },
+    real: { clutch: '5–6 eggs', incub: '12–13 days', fledge: '15–18 days' },
+    hints: [
+      'A neat little sparrow with a chestnut cap and a black spot on each white cheek chirps along Mabel\'s hedges.',
+      'Tree Sparrows nest in holes in old trees and walls, or in a nest box with a 28 mm hole near hedges and weedy field edges.',
+      'Both parents stuff the hole with dry grass and line it with feathers.',
+    ],
+    facts: [
+      'Males and females look alike — unlike House Sparrows, where only the male has the black bib.',
+      'Both parents build the nest, and both incubate, the female for longer.',
+      'Across Europe, Tree Sparrow numbers fell by 59% between 1980 and 2023.',
+      'The chestnut cap and the black spot on a white cheek tell it from a House Sparrow at a glance.',
+    ],
+  },
+  {
+    id: 'reedbunting', name: 'Common Reed Bunting', latin: 'Emberiza schoeniclus', tier: 2,
+    zone: 'pond', present: [0, 1, 2, 3], breed: [SPRING, SUMMER],
+    site: 'ground', mats: { grass: 3, moss: 1, hair: 1 },
+    hab: [{ k: 'cover', n: 6, r: 3, why: 'Tall wet grass or reeds to hide the nest in' },
+          { k: 'reeds', n: 2, r: 5, why: 'Reeds to sing from' }],
+    terr: 5, clutch: [4, 5], incub: 2, nestling: 2, nest: 'groundcup',
+    body: 'small', song: 'reedbunting', beak: 'finch',
+    col: { o: '#1a1614', c: '#141414', n: '#f4f2ee', f: '#141414', m: '#141414', b: '#3a3530', t: '#141414',
+      r: '#e8e4dc', s: '#e8e4dc', z: '#8a7a68', y: '#ece8e0', k: '#8a6a44', w: '#7a5434', x: '#c8a878', p: '#4a3828',
+      a: '#3a302a', u: '#8a8478', l: '#8a6a58', g: '#141414', h: '#f4f2ee' },
+    egg: { c: '#c8bab0', s: '#3a2a24', p: 'scribble' },
+    real: { clutch: '4–5 eggs', incub: '12–13 days', fledge: '12–13 days' },
+    hints: [
+      'By the reed beds, a sparrow-sized bird with a jet-black head, a white collar and a white moustache sings a short, jerky ditty from a reed stem.',
+      'Reed Buntings nest on or close to the ground, hidden under overhanging old grass by the water.',
+      'The female builds alone, with the male keeping her company: a cup of dry grass and a little moss, lined with fine hair.',
+    ],
+    facts: [
+      'The male\'s black head appears over the winter, as the pale tips of his head feathers wear away.',
+      'The female builds the nest and incubates alone; both parents feed the chicks.',
+      'Females are brown and streaky, with no black on the head.',
+      'Not every male is monogamous.',
+    ],
+  },
+  {
+    id: 'coot', name: 'Eurasian Coot', latin: 'Fulica atra', tier: 2,
+    zone: 'pond', present: [0, 1, 2, 3], breed: [SPRING, SUMMER],
+    site: 'reeds', mats: { leaves: 3, grass: 3 },
+    hab: [{ k: 'waterbody', n: 15, r: 5, why: 'Open water to dive for water plants' }],
+    terr: 6, clutch: [5, 7], incub: 3, nestling: 1, nest: 'reedcup', precocial: true,
+    body: 'duck', song: 'coot', mods: ['forehead'],
+    col: { o: '#0c0c10', c: '#18181c', n: '#18181c', f: '#18181c', m: '#18181c', E: '#c8283a', i: '#18181c', b: '#f4f2ee', t: '#1e1e22',
+      r: '#24242a', s: '#24242a', z: '#f4f2ee', y: '#2a2a30', k: '#22222a', w: '#2a2a32', x: '#2e2e36', p: '#1c1c20',
+      a: '#1c1c20', u: '#22222a', l: '#7a8a4a' },
+    egg: { c: '#d8ccb0', s: '#3a2a20', p: 'fine' },
+    real: { clutch: '5–7 eggs', incub: '21–24 days', fledge: 'chicks leave the nest within days; they fly at 55–60 days' },
+    hints: [
+      'A plump black water bird with a white bill and a white shield on its forehead dives for water plants out on the open pond.',
+      'Coots build in the reeds at the water\'s edge: a big platform of dead leaves and stems.',
+      'The male fetches most of the material and the female builds it in: dead leaves and dry grass.',
+    ],
+    facts: [
+      'Coot chicks are black, with orange-red tips to the down on the head and a bright red bald patch.',
+      'Males and females look alike, but their calls differ: hers is a croaking "krök", his a high, sharp "pix".',
+      'Both parents incubate, the female longer and more often. The male often builds one or two extra platforms to rest on.',
+      'Parents can be tough: they sometimes bite chicks that keep on begging. Most chicks that don\'t make it die of hunger, not of predators.',
+    ],
+  },
+  {
+    id: 'reedling', name: 'Bearded Reedling', latin: 'Panurus biarmicus', tier: 3,
+    zone: 'pond', present: [0, 1, 2, 3], breed: [SPRING, SUMMER],
+    site: 'reeds', mats: { grass: 3, reedplume: 3 },
+    hab: [{ k: 'reeds', n: 12, r: 3, why: 'A big reed bed: it lives among the reeds all year' }],
+    terr: 3, clutch: [4, 7], incub: 2, nestling: 2, nest: 'reedcup',
+    body: 'longtail', song: 'reedling',
+    col: { o: '#2a2016', c: '#a8b4c0', n: '#a8b4c0', f: '#ece6e0', m: '#141418', E: '#e8a830', i: '#a8b4c0', b: '#f0a830', t: '#f4f0e8',
+      r: '#e8d4c4', s: '#e8d4c4', z: '#e8d4c4', y: '#d8b898', k: '#c8885a', w: '#c08050', x: '#f4f0e8', p: '#3a2a20',
+      a: '#c8885a', u: '#c8885a', l: '#2a2a2a' },
+    egg: { c: '#f4f0e8', s: '#6a4a3a', p: 'fine' },
+    real: { clutch: '4–8 eggs', incub: '10–14 days', fledge: '12–13 days' },
+    hints: [
+      'Long-tailed, tawny birds bounce over the reed tops calling a metallic "ping, ping". The male has a pale grey head and a drooping black moustache.',
+      'Bearded Reedlings hide their nests among the stems of a big reed bed.',
+      'Both parents build a cup of dry grass and dead reed leaves, lined with soft reed plumes.',
+    ],
+    facts: [
+      'Despite its other name, "Bearded Tit", it isn\'t a tit: it is usually placed in a family all of its own.',
+      'Only the male has the black "moustache" and the grey head. The female is paler, with a browner head.',
+      'In summer it eats insects and spiders; in winter it lives on reed seeds.',
+      'Both parents build the nest, and they take turns on the eggs for up to two weeks.',
+    ],
+  },
+  {
+    id: 'oystercatcher', name: 'Eurasian Oystercatcher', latin: 'Haematopus ostralegus', tier: 3,
+    zone: 'river', present: [0, 1, 2, 3], breed: [SPRING],
+    site: 'shingle', mats: {},
+    hab: [{ k: 'water', n: 1, r: 3, why: 'Water close by' },
+          { k: 'open', n: 0, r: 4, why: 'Wide open ground, to see danger coming' }],
+    terr: 8, clutch: [2, 3], incub: 3, nestling: 2, nest: 'scrape', precocial: true,
+    body: 'wader', song: 'oystercatcher',
+    col: { o: '#0c0c0e', c: '#141416', n: '#141416', f: '#141416', m: '#141416', E: '#e02a34', i: '#e86a2a', b: '#f0601e', t: '#141416',
+      r: '#141416', s: '#141416', z: '#141416', y: '#f4f4f0', k: '#141416', w: '#18181c', x: '#f4f4f0', p: '#141416',
+      a: '#141416', u: '#f4f4f0', l: '#e89a9a' },
+    egg: { c: '#d8c8a0', s: '#2a2018', p: 'blotch' },
+    real: { clutch: '2–3 eggs', incub: '24–27 days', fledge: '34–37 days' },
+    hints: [
+      'A loud black-and-white bird with a long, carrot-orange bill and pink legs pipes "kleep, kleep!" along the river.',
+      'Oystercatchers nest out in the open, on bare gravel and pebbles by the water.',
+      'Nothing to bring: the nest is a bare scrape among the pebbles.',
+    ],
+    facts: [
+      'Despite the name, oysters are only a small part of its food. It eats mussels and other shellfish — and, inland, earthworms.',
+      'Both parents incubate, and both feed the chicks, which leave the nest soon after hatching.',
+      'Oystercatchers can live a very long time: one ringed bird was at least 46 years old.',
+      'Most only start to breed when they are about four years old.',
+    ],
+  },
+  {
+    id: 'wryneck', name: 'Eurasian Wryneck', latin: 'Jynx torquilla', tier: 3,
+    zone: 'orchard', present: [SPRING, SUMMER], breed: [SPRING, SUMMER],
+    site: 'box_large', mats: {},
+    hab: [{ k: 'lawn', n: 8, r: 5, why: 'Short grass full of ants: its main food' },
+          { k: 'trees', n: 3, r: 5, why: 'Old fruit trees' }],
+    terr: 8, clutch: [7, 10], incub: 2, nestling: 3, nest: 'box',
+    body: 'small', song: 'wryneck', beak: 'thin',
+    col: { o: '#2a2018', c: '#8a8478', n: '#5a4a3a', f: '#a89478', m: '#5a3a28', i: '#a89478', b: '#6a5a4a', t: '#d8c08a',
+      r: '#d8c08a', s: '#d8c08a', z: '#4a3a2a', y: '#e0d4b8', k: '#8a8274', w: '#8a7458', x: '#5a4a38', p: '#6a5a44',
+      a: '#8a8274', u: '#8a8274', l: '#8a8478' },
+    egg: { c: '#fafaf6', s: '#fafaf6', p: 'none' },
+    real: { clutch: '7–10 eggs', incub: '12–14 days', fledge: '18–22 days' },
+    hints: [
+      'A bark-patterned, grey-brown bird calls a nasal "kyee-kyee-kyee" from the old fruit trees — often both partners together, in a duet.',
+      'Wrynecks move into an old tree hole, or a nest box with a 32 mm hole, near short grass.',
+      'Nothing to bring: the eggs lie on the bare floor of the hole. It eats mostly ants, so it needs short grass nearby.',
+    ],
+    facts: [
+      'When threatened, it twists its head like a snake and hisses — hence the name "wryneck".',
+      'It sometimes throws the previous owners out of a hole, eggs and chicks included.',
+      'It eats mostly ants.',
+      'Pairs often sing together, in a duet. Both incubate, the female more; at first, while she is still laying, only she warms the eggs.',
+    ],
+  },
+  {
+    id: 'sparrowhawk', name: 'Eurasian Sparrowhawk', latin: 'Accipiter nisus', tier: 4,
+    zone: 'forest', present: [0, 1, 2, 3], breed: [SPRING],
+    site: 'pine', mats: { twig: 4, bark: 2 },
+    hab: [{ k: 'trees', n: 10, r: 7, why: 'Woodland to hunt small birds in' }],
+    terr: 14, clutch: [4, 5], incub: 3, nestling: 3, nest: 'twigs',
+    body: 'cuckoo', song: 'sparrowhawk',
+    col: { o: '#1e1a1e', c: '#5a6878', n: '#e08a5a', f: '#e08a5a', m: '#4a5260', E: '#f2b020', i: '#f2c830', b: '#3a3a40', t: '#f0e4d8',
+      r: '#e8a070', s: '#e8a070', z: '#c8683a', y: '#f0dcc8', k: '#5a6878', w: '#5a6878', x: '#4a5260', p: '#3a3e48',
+      a: '#5a6878', u: '#5a6878', l: '#f2c830', g: '#f2c830' },
+    egg: { c: '#e4e4d8', s: '#7a4a30', p: 'blotch' },
+    real: { clutch: '4–5 eggs', incub: '33–35 days', fledge: '27–31 days' },
+    hints: [
+      'A small hawk with a long tail dashes low along the hedges and between the trees, hunting small birds. The male is slate-grey above and barred orange below.',
+      'Sparrowhawks build in a tree in the woods — a conifer, if there is one.',
+      'The male does most of the building: a platform of twigs, lined with flakes of bark.',
+    ],
+    facts: [
+      'The female is up to 25% bigger than the male, and can weigh twice as much.',
+      'Males hunt tits, finches and sparrows; the bigger females take mostly thrushes and starlings.',
+      'While she incubates, the male hunts for both of them.',
+      'Pesticides on seed grain once made their eggshells so fragile that they broke during incubation. After the poisons were banned, Sparrowhawks came back.',
+    ],
+  },
+  {
+    id: 'goldeneye', name: 'Common Goldeneye', latin: 'Bucephala clangula', tier: 4,
+    zone: 'pond', present: [0, 1, 2, 3], breed: [SPRING],
+    site: 'owlbox', mats: {},
+    hab: [{ k: 'waterbody', n: 20, r: 6, why: 'A big stretch of open water to dive in' }],
+    terr: 8, clutch: [8, 11], incub: 3, nestling: 1, nest: 'box', precocial: true,
+    body: 'duck', song: 'goldeneye',
+    col: { o: '#0e0e12', c: '#1a3a2a', n: '#1a3a2a', f: '#1a3a2a', m: '#1a3a2a', E: '#f2d020', i: '#1a3a2a', b: '#1a1a1e', g: '#f4f4f0',
+      t: '#1a3a2a', r: '#f4f4f0', s: '#f4f4f0', z: '#f4f4f0', y: '#f4f4f0', k: '#141418', w: '#f4f4f0', x: '#141418', p: '#2a2a2e',
+      a: '#2a2a2e', u: '#141418', l: '#f2a020' },
+    egg: { c: '#c4d4bc', s: '#c4d4bc', p: 'none' },
+    real: { clutch: '8–11 eggs', incub: '29–30 days', fledge: 'ducklings leave the hole after a day or so; they fly at 57–66 days' },
+    hints: [
+      'A black-and-white diving duck with a round white spot by its golden eye. In spring the drake courts the females with a nasal, rattling call.',
+      'Goldeneyes nest in tree holes, such as old Black Woodpecker holes — and gladly in a big nest box, like an owl box, near open water.',
+      'Nothing to bring. A day or so after hatching, the ducklings jump from the hole (from as high as 8 to 10 metres!) and follow their mother to the water.',
+    ],
+    facts: [
+      'Only the female incubates; the drake leaves before the eggs hatch.',
+      'The ducklings stay in the nest for only a day or so, then jump out, sometimes from 8 to 10 metres up.',
+      'Females often lay eggs in other goldeneyes\' nests.',
+      'Goldeneyes take to nest boxes as readily as to old woodpecker holes.',
+    ],
+  },
+  {
+    id: 'blackwoodpecker', name: 'Black Woodpecker', latin: 'Dryocopus martius', tier: 5,
+    zone: 'forest', present: [0, 1, 2, 3], breed: [SPRING],
+    site: 'tree', mats: {},
+    hab: [{ k: 'trees', n: 12, r: 7, why: 'Big, old forest' },
+          { k: 'deadwood', n: 3, r: 8, why: 'Dead wood full of ants and beetle grubs' }],
+    terr: 20, clutch: [3, 5], incub: 2, nestling: 3, nest: 'hole',
+    body: 'woodpecker', song: 'blackwoodpecker',
+    col: { o: '#0a0a0c', c: '#d0202a', n: '#d0202a', f: '#141416', m: '#141416', E: '#f4f4ea', i: '#141416', b: '#d8d0b0', t: '#141416',
+      r: '#141416', s: '#141416', z: '#141416', y: '#18181a', k: '#141416', w: '#141416', x: '#1a1a1e', p: '#101012',
+      a: '#101012', u: '#141416', l: '#4a4a50' },
+    egg: { c: '#ffffff', s: '#ffffff', p: 'none' },
+    real: { clutch: '2–8 eggs, usually 4–6', incub: 'about 13 days', fledge: '18–35 days' },
+    hints: [
+      'A crow-sized, all-black woodpecker with a pale bill and a red crown. Its loud, ringing calls carry far through the old forest.',
+      'Black Woodpeckers chisel their nest holes in big, old trees.',
+      'Nothing to bring: both parents chisel the hole. Old forest with plenty of dead wood gives them ants and beetle grubs to eat.',
+    ],
+    facts: [
+      'Only the male has an all-red crown; the female has red just on the back of her head.',
+      'It feeds mostly on carpenter ants and the grubs of wood-boring beetles.',
+      'Its old holes become homes for many others: Stock Doves, Jackdaws, Tengmalm\'s and Tawny Owls, Goldeneyes, bats, even hornets.',
+      'The pair take turns on the eggs, and at night the male sits.',
+    ],
+  },
+  {
+    id: 'peregrine', name: 'Peregrine Falcon', latin: 'Falco peregrinus', tier: 5,
+    zone: 'hills', present: [0, 1, 2, 3], breed: [SPRING],
+    site: 'ledge', mats: {},
+    hab: [{ k: 'rock', n: 12, r: 3, why: 'A high, steep cliff' }],
+    terr: 20, clutch: [3, 4], incub: 3, nestling: 3, nest: 'scrape',
+    body: 'cuckoo', song: 'peregrine',
+    col: { o: '#141418', c: '#2a2e38', n: '#2a2e38', f: '#f0ece4', m: '#1e2028', E: '#2a1a14', i: '#f2c830', b: '#4a5a7a', t: '#f4f0ea',
+      r: '#ece4d8', s: '#ece4d8', z: '#4a4a50', y: '#e8e0d4', k: '#4a5a6e', w: '#4a5a6e', x: '#3a4656', p: '#2a3240',
+      a: '#4a5a6e', u: '#6a7a8a', l: '#f2c830', g: '#f2c830' },
+    egg: { c: '#c8805a', s: '#7a2a1a', p: 'blotch' },
+    real: { clutch: '3–4 eggs', incub: '30–32 days', fledge: '39–40 days' },
+    hints: [
+      'A powerful falcon with a dark hood and a black "moustache" on a white cheek. It hunts other birds in the air, diving on them from high above.',
+      'Peregrines nest on high cliff ledges — and these days on tall buildings, too.',
+      'Nothing to bring: the eggs lie in a bare scrape on the ledge.',
+    ],
+    facts: [
+      'In a hunting dive it can reach more than 320 km/h.',
+      'The female is clearly bigger than the male: up to 30% larger.',
+      'Pesticides like DDT made Peregrines rare. Since DDT was banned in the early 1970s, they have recovered.',
+      'About six weeks before the eggs are laid, the male starts bringing his mate prey.',
+    ],
+  },
 ];
 
 // Common birds that live in the valley all year. They make it feel alive but are not part of
@@ -2268,6 +2608,30 @@ AMBIENT.push({
     'They probe fields for worms and insect grubs with their strong, pointed bills.'],
 });
 
+// Winter thrushes: flocks of Fieldfares and Redwings arrive in autumn and stay through the winter
+AMBIENT.push({
+  id: 'fieldfare', name: 'Fieldfare', latin: 'Turdus pilaris', ambient: true, flock: 6,
+  zones: ['orchard', 'meadow'], body: 'thrush', song: 'fieldfare', present: [AUTUMN, WINTER], breed: [],
+  col: { o: '#2a2018', c: '#8a96a4', n: '#8a96a4', f: '#8a96a4', m: '#3a3030', i: '#8a96a4', b: '#e8c040', t: '#e8c890',
+    r: '#e8b870', s: '#e8b870', z: '#3a2a20', y: '#f4f0ea', k: '#8a4a2a', w: '#7a4a2e', x: '#9a6a48', p: '#3a3030',
+    a: '#2a2626', u: '#9aa4b0', l: '#4a3a30' },
+  egg: { c: '#a8c8b8', s: '#7a4a3a', p: 'fine' },
+  facts: ['Fieldfares breed in northern and central Europe and in Siberia; many spend the winter in western and southern Europe.',
+    'They often nest in small colonies, perhaps for safety in numbers.',
+    'Fieldfares defend their nests by bombing predators with their droppings!'],
+}, {
+  id: 'redwing', name: 'Redwing', latin: 'Turdus iliacus', ambient: true, flock: 5,
+  zones: ['orchard', 'garden', 'forest'], body: 'thrush', song: 'redwing', present: [AUTUMN, WINTER], breed: [],
+  mods: ['flank'],
+  col: { o: '#2a2018', c: '#7a6248', n: '#7a6248', f: '#6a5440', m: '#4a3828', i: '#f0e8d8', b: '#4a3a2a', t: '#f0e8dc',
+    r: '#f0e8dc', s: '#f0e8dc', z: '#4a3626', y: '#f4f0ea', k: '#7a6248', w: '#7a6248', x: '#8a7258', p: '#5a4834',
+    a: '#6a5440', u: '#7a6248', l: '#c8a088', g: '#c8402a' },
+  egg: { c: '#a8c0b8', s: '#6a4a3a', p: 'fine' },
+  facts: ['Its name comes from its brick-red flanks and underwings.',
+    'Redwings migrate at night. On autumn evenings, listen for their thin "tseep" calls overhead.',
+    'They spend the winter across western, central and southern Europe, in north-west Africa and in south-west Asia.'],
+});
+
 // Rare visitors: they nest elsewhere, but now and then one turns up for a day. Spotting one is a treat.
 const RARE = [
   { id: 'hoopoe', name: 'Eurasian Hoopoe', latin: 'Upupa epops', rare: true, present: [SPRING, SUMMER], zone: 'orchard', body: 'small', beak: 'thin', crest: 'fan', song: 'hoopoe',
@@ -2363,7 +2727,8 @@ const HAB_KINDS = {
 // nothing either.
 //
 // look   'clear': easy to tell apart · 'subtle': you need a good look · 'alike': not by their plumage
-// m, f   what the male and the female look like · same: the note when they look alike
+// m, f   what the male and the female look like · same: what (little) tells look-alikes apart (left out:
+//        they just look alike)
 // life   family life: who builds, who incubates, who feeds
 // incub  who keeps the eggs warm: 'f' the female alone · 'fm' mostly her · 'both' in turns ·
 //        'one' a single parent (the other leaves)
@@ -2376,8 +2741,8 @@ const HAB_KINDS = {
 // sing   who sings the song you hear: 'm' only (or almost only) the male · 'both' · 'f' only the female
 // fsong  a different call for the female (see Audio2.song)
 // mal / fem / juv / eclipse   palette changes (region letters as in js/art/birds.js) for the male, the
-//        female, the young, and the male's drab summer plumage
-// mods   little pixel changes per sex (SEX_MODS in js/art/birds.js) · fcrest: the female's crest
+//        female, the young, and the male's drab plumage in the seasons eclipse.s (on top of hers)
+// mods   little pixel changes per sex (BIRD_MODS in js/art/birds.js) · fcrest: the female's crest
 
 const SEXES = {
   // ---------------------------------------------------------------- nesting species
@@ -2412,7 +2777,6 @@ const SEXES = {
   },
   songthrush: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She builds the mud-lined cup and incubates alone; both parents feed the chicks.',
     incub: 'f', feed: 'both', sing: 'm',
   },
@@ -2424,7 +2788,6 @@ const SEXES = {
   },
   wren: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'He builds several domed "cock nests" and sings by them; she picks one, lines it with feathers and incubates alone. She feeds the chicks; he helps once they have left the nest. Many males have two or more mates.',
     incub: 'f', feed: 'f', sing: 'm',
   },
@@ -2439,7 +2802,6 @@ const SEXES = {
   },
   martin: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'Both build the mud nest under the eaves, beakful by beakful. She does most of the incubating; both feed the chicks.',
     incub: 'fm', feed: 'both', sing: 'both',
   },
@@ -2479,7 +2841,6 @@ const SEXES = {
   },
   longtailed: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'Both build the domed nest of moss, lichen, cobwebs and feathers — it can take a month. She incubates while he feeds her. Relatives of the male that failed to breed often help feed the chicks.',
     incub: 'f', mate: true, feed: 'both', sing: 'both',
   },
@@ -2494,7 +2855,6 @@ const SEXES = {
   },
   reedwarbler: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She weaves the deep cup between reed stems on her own. Both incubate, but only she sits at night; both feed the chicks. Males come back from Africa two or three weeks before the females.',
     incub: 'both', night: 'f', feed: 'both', sing: 'm',
   },
@@ -2514,13 +2874,11 @@ const SEXES = {
   },
   plover: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'He scrapes several hollows and she chooses one. Both incubate and both guard the chicks, luring predators away from them.',
     incub: 'both', feed: 'self', sing: 'both',
   },
   nightingale: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She builds the nest low in thick cover and incubates alone; both feed the chicks. Only the male sings — and unpaired males sing right through the night.',
     incub: 'f', feed: 'both', sing: 'm',
   },
@@ -2532,7 +2890,6 @@ const SEXES = {
   },
   sandmartin: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'Both dig the tunnel into the bank, both incubate and both feed the chicks.',
     incub: 'both', feed: 'both', sing: 'both',
   },
@@ -2590,7 +2947,6 @@ const SEXES = {
   },
   heron: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'He gathers the sticks and she builds the nest. Both incubate, for about 25 days, and both feed the chicks.',
     incub: 'both', feed: 'both', sing: 'both',
   },
@@ -2705,7 +3061,6 @@ const SEXES = {
   },
   scopsowl: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She incubates alone; both feed the chicks. Both sexes whistle.',
     incub: 'f', feed: 'both', sing: 'both',
   },
@@ -2743,7 +3098,6 @@ const SEXES = {
   },
   jay: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'Both build the nest. She incubates while he brings her food; both feed the chicks.',
     incub: 'f', mate: true, feed: 'both', sing: 'both',
   },
@@ -2759,13 +3113,11 @@ const SEXES = {
   },
   grebe: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'Pairs court with mirrored dances. Both build the floating nest, both incubate, and both feed the chicks, which often ride on a parent\'s back.',
     incub: 'both', feed: 'both', sing: 'both',
   },
   tern: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'He courts her with gifts of fish. He makes a scrape and she shapes it; both incubate, she more. Mothers tend the chicks while fathers bring the fish.',
     incub: 'fm', mate: true, feed: 'mf', sing: 'both',
   },
@@ -2818,7 +3170,6 @@ const SEXES = {
   },
   spottedfly: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She does most of the building and all of the incubating; both feed the chicks.',
     incub: 'f', feed: 'both', sing: 'm',
   },
@@ -2867,6 +3218,102 @@ const SEXES = {
     life: 'She incubates alone; for the first three weeks the male brings all the food. Males sing to advertise a nest hole, and often come back to the same site year after year.',
     incub: 'f', mate: true, feed: 'mf', sing: 'm',
   },
+  dunnock: {
+    look: 'alike',
+    same: 'Males and females look alike: both sexes are coloured the same.',
+    life: 'The nest is hidden low in a thicket. The female does nearly all the incubating; then both parents feed the chicks. Often a female has two males, and the second may help to feed them too.',
+    incub: 'f', feed: 'both', sing: 'm',
+  },
+  greenfinch: {
+    look: 'clear',
+    m: 'Bright olive-green, with yellow flashes on the wings and tail.',
+    f: 'Duller and browner, with less yellow.',
+    life: 'She builds the nest, with her mate keeping her company, and incubates alone while he feeds her on the nest. Both feed the chicks. The male sings.',
+    incub: 'f', mate: true, feed: 'both', sing: 'm',
+    fem: { c: '#7a7a56', n: '#7a7a56', f: '#8a8a62', m: '#6e6c4e', i: '#8a8a62', t: '#9a9a70', r: '#a2a074', s: '#a2a074', z: '#8a8a5e', y: '#bcb890', k: '#6e6c4c', x: '#d8c862', u: '#94985c' },
+  },
+  coaltit: {
+    look: 'alike',
+    life: 'She incubates alone; then both parents feed the chicks. The male does most of the singing.',
+    incub: 'f', feed: 'both', sing: 'm',
+  },
+  mistlethrush: {
+    look: 'alike',
+    life: 'She builds the nest, sometimes with his help, and does most of the incubating; both feed the chicks. The male sings.',
+    incub: 'fm', feed: 'both', sing: 'm',
+  },
+  treesparrow: {
+    look: 'alike',
+    same: 'Males and females look alike: both have the chestnut cap and the black cheek spot.',
+    life: 'Both build the nest and both incubate, she the larger share; both feed the chicks.',
+    incub: 'fm', feed: 'both', sing: 'both',
+  },
+  reedbunting: {
+    look: 'clear',
+    m: 'A black head with a white collar and moustache. After the autumn moult, pale feather tips hide the black until they wear off over the winter.',
+    f: 'A brown, streaky head with no black.',
+    life: 'She builds the nest alone, with him keeping her company, and incubates alone; both feed the chicks. The male sings.',
+    incub: 'f', feed: 'both', sing: 'm',
+    fem: { c: '#7a5a3a', n: '#c8b8a0', f: '#8a6a4a', m: '#5a4430', t: '#e8dcc8', g: '#3a2c20', h: '#e8dcc8', b: '#5a4a3e', r: '#e0d4c0', s: '#e0d4c0', z: '#7a5a3a', y: '#ece4d6' },
+    eclipse: { s: [AUTUMN], col: { c: '#3a2e24', f: '#4a3a2c', m: '#2e241c', g: '#2e241c', t: '#6a5a4a', n: '#dcd2c2' } },
+  },
+  coot: {
+    look: 'alike',
+    same: 'Males and females look alike — but their calls differ: hers is a croaking "krök", his a high, sharp "pix".',
+    life: 'He brings most of the material and she builds it in; he often makes one or two extra platforms to rest on. Both incubate, she longer and more often, and both feed the chicks.',
+    incub: 'both', feed: 'both', sing: 'both', fsong: 'cootF',
+  },
+  reedling: {
+    look: 'clear',
+    m: 'A pale grey head with a drooping black moustache, and black under the tail.',
+    f: 'Paler, with a browner head: no moustache, and no black under the tail.',
+    life: 'Both build the cup-shaped nest and take turns on the eggs; both feed the chicks.',
+    incub: 'both', feed: 'both', sing: 'both',
+    fem: { c: '#c4a888', n: '#c4a888', f: '#e6d8c8', m: '#c4a888', i: '#c4a888', t: '#f0e8dc', r: '#e6d6c4', s: '#e6d6c4', z: '#e6d6c4' },
+  },
+  oystercatcher: {
+    look: 'alike',
+    life: 'The nest is a bare scrape. Both incubate, and both feed the chicks, which leave the nest soon after hatching.',
+    incub: 'both', feed: 'both', sing: 'both',
+  },
+  wryneck: {
+    look: 'alike',
+    life: 'No nest is built: the eggs lie on the floor of the hole. While she is laying only the female warms them; then both take turns, she the larger share. Both feed the chicks, and pairs often sing in a duet.',
+    incub: 'fm', feed: 'both', sing: 'both',
+  },
+  sparrowhawk: {
+    look: 'clear',
+    m: 'Slate-grey above, with orange cheeks and fine orange barring below.',
+    f: 'Grey-brown above, with grey-brown barring below. She is up to 25% bigger, and up to twice as heavy.',
+    life: 'The male does most of the building. She incubates almost entirely alone while he hunts for both of them; later both hunt for the chicks.',
+    incub: 'f', mate: true, feed: 'mf', sing: 'both',
+    fem: { c: '#6a6460', n: '#c8bcb0', f: '#c8bcb0', m: '#5a5450', t: '#f4f0ea', r: '#e8e0d4', s: '#e8e0d4', z: '#6a5a50', y: '#f0ece4', k: '#6a6460', w: '#6a6460', x: '#5a5450', a: '#6a6460', u: '#6a6460' },
+  },
+  goldeneye: {
+    look: 'clear',
+    m: 'Black and white, with a glossy dark green head and a round white spot in front of the golden eye.',
+    f: 'A chocolate-brown head, a white collar and a grey body.',
+    life: 'She incubates alone; the drake leaves before the ducklings hatch. Once the last one has hatched and dried, they jump from the hole and she leads them to the water. His courtship call is a nasal rattle, hers a hoarse "garr".',
+    incub: 'f', feed: 'self', care: 'f', sing: 'both', fsong: 'goldeneyeF',
+    eggs: 'She keeps them warm on her own; the drake has already gone.',
+    chicks: 'The day after hatching they jumped from the box. Their mother leads them on the water, where they find their own food.',
+    mods: { m: ['cheekSpot'] },
+    fem: { c: '#6a3e24', n: '#6a3e24', f: '#6a3e24', m: '#6a3e24', i: '#6a3e24', b: '#3a3a3e', t: '#f4f4f0', r: '#a8a8b0', s: '#a8a8b0', z: '#a8a8b0', y: '#c8c8cc', k: '#6e6e78', w: '#8a8a94', x: '#f4f4f0', u: '#6e6e78' },
+  },
+  blackwoodpecker: {
+    look: 'clear',
+    m: 'All black with a pale bill, and red over the whole crown.',
+    f: 'Red only on the back of the head.',
+    life: 'Both chisel the nest hole. They take turns on the eggs, the male at night, and both feed the chicks.',
+    incub: 'both', night: 'm', feed: 'both', sing: 'both',
+    fem: { c: '#141416' },
+  },
+  peregrine: {
+    look: 'alike',
+    same: 'Males and females look alike, but she is clearly bigger: up to 30% larger.',
+    life: 'No nest is built: the eggs lie in a scrape on the ledge. The female does most of the incubating while the male brings her prey; later both hunt for the chicks.',
+    incub: 'fm', mate: true, feed: 'mf', sing: 'both',
+  },
 
   // ---------------------------------------------------------------- common birds of the valley
   sparrow: {
@@ -2901,13 +3348,11 @@ const SEXES = {
   },
   littleowl: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She incubates while he brings her food.',
     incub: 'f', mate: true, sing: 'both',
   },
   crow: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She incubates while he brings her food.',
     incub: 'f', mate: true, sing: 'both',
   },
@@ -2918,21 +3363,27 @@ const SEXES = {
   },
   collareddove: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'Both incubate: the female through the night, the male by day.',
     incub: 'both', night: 'f', sing: 'both',
   },
   rook: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'He finds the sticks and she places them. She incubates while he brings her food.',
     incub: 'f', mate: true, sing: 'both',
+  },
+  fieldfare: {
+    look: 'alike',
+    same: 'Males and females look alike; the female is a little browner.',
+    sing: 'both',
+  },
+  redwing: {
+    look: 'alike',
+    sing: 'both',
   },
 
   // ---------------------------------------------------------------- rare visitors
   hoopoe: {
     look: 'alike',
-    same: 'Males and females look alike.',
     life: 'She incubates alone while he brings her food.',
     incub: 'f', mate: true, sing: 'both',
   },
@@ -3453,7 +3904,7 @@ QUESTS.push(
     hint: 'Bring Tom\'s wooden kingfisher to Rosie in the village.',
     thanks: ['A kingfisher! It\'s even got an orange tummy!', 'Tell Tom it\'s the BEST. He said to give you this for helping.'],
     reward: { coins: 60, mats: { feather: 2 } } },
-  { id: 'riverbirds', npc: 'tom', after: 'carving', title: 'River life', kind: 'nest', sp: ['mallard', 'dipper', 'kingfisher', 'sandmartin', 'plover', 'heron', 'tern', 'grebe', 'moorhen', 'swan', 'greywagtail'], n: 1,
+  { id: 'riverbirds', npc: 'tom', after: 'carving', title: 'River life', kind: 'nest', sp: ['mallard', 'dipper', 'kingfisher', 'sandmartin', 'plover', 'heron', 'tern', 'grebe', 'moorhen', 'swan', 'greywagtail', 'coot', 'reedbunting', 'reedling', 'oystercatcher', 'goldeneye'], n: 1,
     ask: ['The river\'s clean again, but it\'s still too quiet.', 'Help a river bird nest — a dipper, a kingfisher, sand martins, anything!'],
     hint: 'Help a water bird move in: a duck, swan, moorhen, grebe, tern, plover, heron, kingfisher, dipper, sand martin or Grey Wagtail.',
     thanks: ['I saw them at first light! The river\'s alive again.', 'Here — my best driftwood, and a bit of money for your boxes.'],
@@ -3497,7 +3948,7 @@ QUESTS.push(
     hint: 'Craft 2 Deadwood Trunks at the workbench and stand them anywhere.',
     thanks: ['Beetles will move in first, then the woodpeckers that eat them.', 'Here\'s a little something from the forestry budget.'],
     reward: { coins: 120, items: { box_large: 1 } } },
-  { id: 'forestbirds', npc: 'juniper', after: 'deadwood', title: 'Forest homes', kind: 'nest', sp: ['woodpecker', 'nuthatch', 'flycatcher', 'crossbill', 'tawny', 'longeared', 'wren', 'longtailed', 'jay', 'blackcap', 'treecreeper', 'goldcrest', 'chiffchaff', 'stockdove', 'siskin', 'buzzard', 'tengmalm'], n: 1,
+  { id: 'forestbirds', npc: 'juniper', after: 'deadwood', title: 'Forest homes', kind: 'nest', sp: ['woodpecker', 'nuthatch', 'flycatcher', 'crossbill', 'tawny', 'longeared', 'wren', 'longtailed', 'jay', 'blackcap', 'treecreeper', 'goldcrest', 'chiffchaff', 'stockdove', 'siskin', 'buzzard', 'tengmalm', 'coaltit', 'sparrowhawk', 'blackwoodpecker'], n: 1,
     ask: ['The old forest has lost a lot of its birds over the years.', 'Help a forest bird nest — a woodpecker, nuthatch, flycatcher, wren, owl…'],
     hint: 'Help any bird of the forest or pine grove move in — a woodpecker, nuthatch, jay, warbler, finch, dove, owl or buzzard.',
     thanks: ['I heard them from the path this morning. The forest\'s getting its voice back.', 'Take this — you\'ve earned it, ranger.'],
@@ -3546,7 +3997,7 @@ const LANDMARK_REWARD = 25;
 
 const XP = {
   observe: 4, firstSight: 15, clue: 10, blueprint: 20, build: 15, hatch: 10, fledge: 30, newSpecies: 100,
-  quest: 50, landmark: 30, rare: 40, board: 20, gift: 5, badge: 40, heart: 15, pair: 10,
+  quest: 50, landmark: 30, rare: 40, board: 20, gift: 5, badge: 40, heart: 15, pair: 10, clean: 3,
 };
 function xpForLevel(l) { return 60 + 40 * l; } // XP needed to go from level l to l + 1
 const MAX_LEVEL = 15;
@@ -3839,6 +4290,8 @@ const MIGRANTS = {
     { name: 'Northern Lapwings', n: [20, 80], form: 'loose', song: 'lapwing', v: 1.2 },
     { name: 'Skylarks', n: [6, 25], form: 'loose', song: 'skylark', v: 1.1 },
     { name: 'Meadow Pipits', n: [8, 30], form: 'loose', song: 'tsip', v: 1.1 },
+    { name: 'Fieldfares', n: [15, 60], form: 'loose', song: 'fieldfare', v: 1.2 },
+    { name: 'Redwings', n: [10, 50], form: 'loose', song: 'redwing', v: 1.2 },
   ],
   spring: [
     { name: 'Common Cranes', n: [12, 40], form: 'v', big: true, song: 'crane', v: 1.0 },
@@ -3907,28 +4360,37 @@ function solidBox(o) {
   }
 }
 
-function idxAdd(S, o) {
-  S.objs.set(o.id, o);
+// Each tile an object stands on (inside the map): fn(tile index)
+function eachTileOf(o, fn) {
   const [w, h] = footprint(o);
-  const occ = occupies(o);
   for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
     const x = o.x + dx, y = o.y + dy;
-    if (!inBounds(x, y)) continue;
-    const i = tIdx(x, y);
+    if (inBounds(x, y)) fn(tIdx(x, y));
+  }
+}
+
+// The object index of a world (or of the client's copy of it): every object by id, the objects on each tile,
+// and the one that blocks each tile
+function idxReset(S) {
+  S.objs = new Map();
+  S.occ = new Int32Array(MAP_W * MAP_H);
+  S.byTile = new Map();
+}
+
+function idxAdd(S, o) {
+  S.objs.set(o.id, o);
+  const occ = occupies(o);
+  eachTileOf(o, (i) => {
     let arr = S.byTile.get(i);
     if (!arr) { arr = []; S.byTile.set(i, arr); }
     arr.push(o.id);
     if (occ) S.occ[i] = o.id;
-  }
+  });
 }
 
 function idxRemove(S, o) {
   S.objs.delete(o.id);
-  const [w, h] = footprint(o);
-  for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
-    const x = o.x + dx, y = o.y + dy;
-    if (!inBounds(x, y)) continue;
-    const i = tIdx(x, y);
+  eachTileOf(o, (i) => {
     const arr = S.byTile.get(i);
     if (arr) {
       const k = arr.indexOf(o.id);
@@ -3936,7 +4398,7 @@ function idxRemove(S, o) {
       if (!arr.length) S.byTile.delete(i);
     }
     if (S.occ[i] === o.id) S.occ[i] = 0;
-  }
+  });
 }
 
 function objAt(S, x, y) {
@@ -3960,6 +4422,12 @@ function tileAt(S, x, y) { return inBounds(x, y) ? S.tiles[tIdx(x, y)] : T.CLIFF
 function firstObj(S, type, kind) {
   for (const o of S.objs.values()) if (o.type === type && o.kind === kind) return o;
   return null;
+}
+// Every object of a type (and of a kind, if given), as a list that stays the same while objects are removed
+function objsOf(S, type, kind) {
+  const out = [];
+  for (const o of S.objs.values()) if (o.type === type && (kind == null || o.kind === kind)) out.push(o);
+  return out;
 }
 
 // ---------- collision ----------
@@ -4079,7 +4547,7 @@ function sitesOf(S, h) {
   if (!h) return out;
   if (h.tile) {
     const [x, y] = h.tile, i = tIdx(x, y), t = S.tiles[i];
-    if (S.occ[i]) return out;
+    if (S.occ[i] && !isOldNest(S.objs.get(S.occ[i]))) return out;
     if ((t === T.GRASS || t === T.MARSH) && S.grass[i] === 2 && nearWater(S, x, y, 3)) out.push('ground');
     if (t === T.GRASS && S.grass[i] === 2 && countHab(S, 'open', x, y, 3) === 0) out.push('field');
     if ((t === T.GRAVEL || t === T.SAND) && nearWater(S, x, y, 2)) out.push('shingle');
@@ -4130,6 +4598,22 @@ function nestsOfHost(S, hostId) {
   for (const o of S.objs.values()) if (o.type === 'nest' && o.host === hostId) out.push(o);
   return out;
 }
+
+// Old nests. One that birds come back to (sp.reuse) is refurbished in the breeding season. Any other is just
+// left over: in a nest box it stays until the box is cleaned out (that gets rid of the last brood's fleas and
+// mites), anywhere else it falls apart by itself within OLD_NEST_DAYS. Either way it no longer takes up the
+// spot: building a new nest there clears it away first.
+const OLD_NEST_DAYS = 3;
+const isOldNest = (o) => !!o && o.type === 'nest' && o.st === 'old';
+// an old nest no bird will come back to: one press of the action key clears it away
+const isSpentNest = (o) => isOldNest(o) && !SPECIES_BY_ID[o.kind].reuse;
+function inNestBox(S, n) {
+  const h = n.host ? S.objs.get(n.host) : null;
+  return !!(h && h.type === 'struct' && STRUCTS[h.kind] && STRUCTS[h.kind].box);
+}
+const oldNestStays = (S, n) => SPECIES_BY_ID[n.kind].reuse || inNestBox(S, n);
+// The nests on a host that still take up room (an old one is cleared away when a new nest is built)
+const activeNests = (S, hostId) => nestsOfHost(S, hostId).filter((n) => !isOldNest(n));
 
 // Evaluate whether a species would settle at a host. Returns {ok, checks:[{label, ok, have, need, why}]}
 function evalNest(S, sp, cx, cy, ignoreId) {
@@ -4217,7 +4701,7 @@ function standSpot(S, x, y) {
 
 function knownSpecies(S, id) { const j = S.journal[id]; return j && j.h >= 3; }
 
-function isPlantable(item, t, S, x, y) {
+function isPlantable(item, t) {
   const it = ITEMS[item];
   if (!it) return false;
   if (it.wet) return t === T.SHALLOW || t === T.MARSH || t === T.MUD;
@@ -4241,7 +4725,7 @@ function canPlace(S, item, x, y, players) {
     if (!(t === T.GRASS || t === T.FOREST || t === T.SOIL || t === T.SAND || t === T.GRAVEL || t === T.MARSH || t === T.ROCK || t === T.CLAY || t === T.MUD))
       return { ok: false, reason: 'Can\'t build here' };
 
-  } else if (!isPlantable(item, t, S, x, y)) {
+  } else if (!isPlantable(item, t)) {
     return { ok: false, reason: it.wet ? 'Needs shallow water, marsh or mud' : 'Can\'t plant here' };
   }
   // don't trap players
@@ -4275,7 +4759,7 @@ const FORAGE_NAMES = { twig: 'twigs', stick: 'a stick', leaves: 'dead leaves', f
   driftwood: 'driftwood', mushroom: 'a chanterelle', garlic: 'wild garlic', note: 'the Field Note', paperbird: 'the paper bird' };
 
 // Quick action (E) for an object. Returns {op, label} or null.
-function quickOp(S, o, pid) {
+function quickOp(S, o) {
   const today = dayIdx(S.time);
   switch (o.type) {
     case 'tree':
@@ -4341,6 +4825,13 @@ function npcPos(id, min) {
   if (min < f.gather[1]) return walkPath(r.out, (min - f.gather[0]) * NPC_SPEED, r.spot[2]);
   if (min >= r.home) return npcBase(id, min);
   return walkPath(r.back, (min - f.gather[1]) * NPC_SPEED, 0);
+}
+
+// The villagers who are out and about at a given minute: [id, npcPos] pairs
+function npcsAbout(min) {
+  const out = [];
+  for (const id in NPCS) { const n = npcPos(id, min); if (!n.away) out.push([id, n]); }
+  return out;
 }
 
 // A villager's everyday round
@@ -4713,7 +5204,6 @@ function generateMap(seed) {
   }
 
   // ---- placement helpers ----
-  let nextTmp = 1;
   function free(x, y) { return inb(x, y) && !occ[I(x, y)] && !reserved[I(x, y)]; }
   function put(o, w, h) {
     w = w || 1; h = h || 1;
@@ -5036,7 +5526,7 @@ class World {
     const land = (t) => !isWaterT(t) && t !== T.CLIFF && t !== T.BRIDGE;
     for (const o of m.objs) {
       if (o.type !== 'building' && o.type !== 'landmark') continue;
-      if (Array.from(this.objs.values()).some((q) => q.type === o.type && q.kind === o.kind)) continue;
+      if (firstObj(this, o.type, o.kind)) continue;
       const b = o.type === 'building' ? BUILDINGS[o.kind] : { w: LANDMARKS[o.kind].w || 1, h: LANDMARKS[o.kind].h || 1 };
       // the plot may hold untouched wild plants and litter, but nothing players made and no nests
       const clear = new Set();
@@ -5076,9 +5566,7 @@ class World {
   _setupMap(m) {
     this.wild = m.wild;
     this.riverside = m.riverside;
-    this.objs = new Map();
-    this.occ = new Int32Array(MAP_W * MAP_H);
-    this.byTile = new Map();
+    idxReset(this);
   }
 
   serialize() {
@@ -5257,7 +5745,7 @@ class World {
       this.checkArrivals();
     }
     if (m === 11 * 60) {
-      for (const o of Array.from(this.objs.values())) if (o.type === 'web') this.removeObj(o);
+      for (const o of objsOf(this, 'web')) this.removeObj(o);
     }
     const f = festivalOn(this.time);
     if (f && m === f.gather[0]) { this.toastAll(f.name + ': the village is gathering on the green!', 'star'); this.ev('snd', 'fanfare'); }
@@ -5387,6 +5875,7 @@ class World {
       case 'nest': return this.actNest(p, m);
       case 'line': return this.actLine(p, m);
       case 'nclear': return this.actNestClear(p, m);
+      case 'cleanup': return this.actCleanUp(p);
       case 'pickup': return this.actPickup(p, m);
       case 'craft': return this.actCraft(p, m);
       case 'buy': return this.actBuy(p, m);
@@ -5421,24 +5910,7 @@ class World {
     const today = dayIdx(this.time);
     const src = [o.x * TS + 8, o.y * TS + 8];
     switch (q.op) {
-      case 'shake': {
-        if (o.type === 'tree') {
-          if (o.kind === 'apple' && o.fr > 0) { this.gainItem(p, 'apple', o.fr, src); o.fr = 0; }
-          if (o.sh !== today) {
-            o.sh = today;
-            this.gainMat(p, 'twig', o.st >= 2 ? 1 + (Math.random() < 0.5 ? 1 : 0) + (o.kind === 'oak' ? 1 : 0) : 1, src);
-            if (o.kind === 'willow' && this.time.season === SPRING && o.st >= 2) this.gainMat(p, 'fluff', 2, src);
-            if (Math.random() < 0.12) { this.gainMat(p, 'feather', 1, src); this.toast(p, 'A feather drifted down from the branches!', 'feather'); }
-          }
-          this.touch(o, ['fr', 'sh']);
-        } else {
-          o.sh = today;
-          this.gainMat(p, 'twig', 1, src);
-          this.touch(o, ['sh']);
-        }
-        this.ev('fx', 'shake', o.id, 0, 0);
-        break;
-      }
+      case 'shake': return this._shake(p, o, today, src);
       case 'pick': {
         const f = FLORA[o.kind].fruit;
         const got = this.gainItem(p, f.item, o.fr, src);
@@ -5456,67 +5928,90 @@ class World {
         break;
       }
       case 'moss': o.moss--; this.gainMat(p, 'moss', 1, src); this.touch(o, ['moss']); this.ev('fx', 'scrape', o.id, 0, 0); break;
-      case 'look': {
-        const l = LANDMARKS[o.kind];
-        const first = !this.found[o.kind];
-        if (first) {
-          this.found[o.kind] = today;
-          this.addCoins(LANDMARK_REWARD);
-          this.ev('found', this.found);
-          this.toastAll((p.name ? p.name + ' discovered ' : 'Discovered ') + 'the ' + l.name + '! (+' + LANDMARK_REWARD + ' coins)', 'star');
-          this.addXP(p, XP.landmark, 'landmark');
-          this.checkBadges();
-        }
-        this.evTo(p.pid, 'lore', o.kind, first);
-        for (const q of QUESTS) {
-          const st = this.side[q.id];
-          if (q.kind !== 'trip' || q.lm !== o.kind || !st || st.st !== 'on' || st.n) continue;
-          const mm = this.time.min;
-          if (q.night && mm < 21 * 60) { this.toast(p, q.title + ': come back after 9 pm, when it\'s dark.', 'moon'); continue; }
-          if (q.early && mm >= 8 * 60) { this.toast(p, q.title + ': come back before 8 in the morning.', 'sun'); continue; }
-          st.n = 1; this.ev('side', this.side);
-          this.toast(p, questMsg(q, 1), 'star');
-          this.ev('snd', 'clue');
-        }
-        break;
-      }
+      case 'look': return this._visitLandmark(p, o, today);
       case 'bark': o.bk = today; this.gainMat(p, 'bark', 2, src); this.touch(o, ['bk']); this.ev('fx', 'scrape', o.id, 0, 0); break;
       case 'lichen': o.li--; this.gainMat(p, 'lichen', 1, src); this.touch(o, ['li']); this.ev('fx', 'scrape', o.id, 0, 0); break;
       case 'rot': o.rv = today; this.gainMat(p, 'rotwood', 1, src); this.touch(o, ['rv']); this.ev('fx', 'crumble', o.id, 0, 0); break;
-      case 'collect': {
-        if (o.type === 'web') { this.removeObj(o); this.gainMat(p, 'silk', 1, src); this.ev('fx', 'silk', 0, src[0], src[1]); break; }
-        if (o.type === 'qitem') {
-          this.removeObj(o);
-          const q = QUESTS_BY_ID[o.q], st = this.side[o.q];
-          this.ev('fx', 'pickup', 0, src[0], src[1]);
-          if (!q || !st || st.st !== 'on') break;
-          st.n = (st.n || 0) + 1;
-          this.ev('side', this.side);
-          this.toastAll(q.n > 1 ? 'Found ' + QITEMS[q.item].name + ' (' + Math.min(st.n, q.n) + '/' + q.n + ')' + (st.n >= q.n ? ' — back to ' + NPCS[q.npc].name + '!' : '')
-            : 'Found ' + QITEMS[q.item].name + '! Take it back to ' + NPCS[q.npc].name + '.', 'star');
-          break;
-        }
-        if (o.type === 'puddle') {
-          o.q--;
-          this.gainMat(p, 'mud', 1, src);
-          if (o.q <= 0) this.removeObj(o); else this.touch(o, ['q']);
-          this.ev('fx', 'mud', 0, src[0], src[1]);
-          break;
-        }
-        this.removeObj(o);
-        const fg = FORAGE_GAIN[o.kind];
-        if (fg && fg.mat) this.gainMat(p, fg.mat, o.q || fg.n, src);
-        else if (fg) this.gainItem(p, fg.item, fg.n, src);
-        else if (o.kind === 'note') this.giveHint(o.sp, 'note', p);
-        else if (o.kind === 'paperbird') {
-          const fa = this._festRunning('midsummer');
-          if (fa) this.festCount(p, fa, 'pb' + o.id, 1, 'paper bird');
-          else this.toast(p, 'One of Rosie\'s paper birds. The hunt is over, but it\'s pretty!', '');
-        }
-        this.ev('fx', 'pickup', 0, src[0], src[1]);
-        break;
-      }
+      case 'collect': return this._collect(p, o, src);
     }
+  }
+
+  // Shaking a tree or a shrub: its apples, and once a day twigs (willow fluff in spring, now and then a feather)
+  _shake(p, o, today, src) {
+    if (o.type === 'tree') {
+      if (o.kind === 'apple' && o.fr > 0) { this.gainItem(p, 'apple', o.fr, src); o.fr = 0; }
+      if (o.sh !== today) {
+        o.sh = today;
+        this.gainMat(p, 'twig', o.st >= 2 ? 1 + (Math.random() < 0.5 ? 1 : 0) + (o.kind === 'oak' ? 1 : 0) : 1, src);
+        if (o.kind === 'willow' && this.time.season === SPRING && o.st >= 2) this.gainMat(p, 'fluff', 2, src);
+        if (Math.random() < 0.12) { this.gainMat(p, 'feather', 1, src); this.toast(p, 'A feather drifted down from the branches!', 'feather'); }
+      }
+      this.touch(o, ['fr', 'sh']);
+    } else {
+      o.sh = today;
+      this.gainMat(p, 'twig', 1, src);
+      this.touch(o, ['sh']);
+    }
+    this.ev('fx', 'shake', o.id, 0, 0);
+  }
+
+  // At a landmark: the first visit is a discovery, and a trip a villager asked for may end here
+  _visitLandmark(p, o, today) {
+    const l = LANDMARKS[o.kind];
+    const first = !this.found[o.kind];
+    if (first) {
+      this.found[o.kind] = today;
+      this.addCoins(LANDMARK_REWARD);
+      this.ev('found', this.found);
+      this.toastAll((p.name ? p.name + ' discovered ' : 'Discovered ') + 'the ' + l.name + '! (+' + LANDMARK_REWARD + ' coins)', 'star');
+      this.addXP(p, XP.landmark);
+      this.checkBadges();
+    }
+    this.evTo(p.pid, 'lore', o.kind, first);
+    for (const q of QUESTS) {
+      const st = this.side[q.id];
+      if (q.kind !== 'trip' || q.lm !== o.kind || !st || st.st !== 'on' || st.n) continue;
+      const mm = this.time.min;
+      if (q.night && mm < 21 * 60) { this.toast(p, q.title + ': come back after 9 pm, when it\'s dark.', 'moon'); continue; }
+      if (q.early && mm >= 8 * 60) { this.toast(p, q.title + ': come back before 8 in the morning.', 'sun'); continue; }
+      st.n = 1; this.ev('side', this.side);
+      this.toast(p, questMsg(q, 1), 'star');
+      this.ev('snd', 'clue');
+    }
+  }
+
+  // Picking up spider silk, a quest item, mud from a puddle or something foraged
+  _collect(p, o, src) {
+    if (o.type === 'web') { this.removeObj(o); this.gainMat(p, 'silk', 1, src); this.ev('fx', 'silk', 0, src[0], src[1]); return; }
+    if (o.type === 'qitem') {
+      this.removeObj(o);
+      const q = QUESTS_BY_ID[o.q], st = this.side[o.q];
+      this.ev('fx', 'pickup', 0, src[0], src[1]);
+      if (!q || !st || st.st !== 'on') return;
+      st.n = (st.n || 0) + 1;
+      this.ev('side', this.side);
+      this.toastAll(q.n > 1 ? 'Found ' + QITEMS[q.item].name + ' (' + Math.min(st.n, q.n) + '/' + q.n + ')' + (st.n >= q.n ? ' — back to ' + NPCS[q.npc].name + '!' : '')
+        : 'Found ' + QITEMS[q.item].name + '! Take it back to ' + NPCS[q.npc].name + '.', 'star');
+      return;
+    }
+    if (o.type === 'puddle') {
+      o.q--;
+      this.gainMat(p, 'mud', 1, src);
+      if (o.q <= 0) this.removeObj(o); else this.touch(o, ['q']);
+      this.ev('fx', 'mud', 0, src[0], src[1]);
+      return;
+    }
+    this.removeObj(o);
+    const fg = FORAGE_GAIN[o.kind];
+    if (fg && fg.mat) this.gainMat(p, fg.mat, o.q || fg.n, src);
+    else if (fg) this.gainItem(p, fg.item, fg.n, src);
+    else if (o.kind === 'note') this.giveHint(o.sp, 'note', p);
+    else if (o.kind === 'paperbird') {
+      const fa = this._festRunning('midsummer');
+      if (fa) this.festCount(p, fa, 'pb' + o.id, 1);
+      else this.toast(p, 'One of Rosie\'s paper birds. The hunt is over, but it\'s pretty!', '');
+    }
+    this.ev('fx', 'pickup', 0, src[0], src[1]);
   }
 
   actBrush(p, m) {
@@ -5584,7 +6079,7 @@ class World {
   }
 
   actNest(p, m) {
-    const sp = hasKey(SPECIES_BY_ID, m.sp) ? SPECIES_BY_ID[m.sp] : null;
+    const sp = own(SPECIES_BY_ID, m.sp);
     if (!sp || sp.site === 'parasite') return;
     if (!knownSpecies(this, sp.id)) return this.fail(p, 'You haven\'t learned this nest yet — find more clues!');
     let host = null, cx, cy, slot = 0;
@@ -5592,10 +6087,7 @@ class World {
       host = this.objs.get(m.host | 0);
       if (!host || !this.reachObj(p, host, 8)) return;
       if (!sitesOf(this, host).includes(sp.site)) return this.fail(p, 'This spot doesn\'t suit a ' + sp.name + '.');
-      const existing = nestsOfHost(this, host.id);
-      if (existing.length >= hostSlots(host)) return this.fail(p, 'There\'s no room for another nest here.');
-      const used = existing.map((n) => n.slot);
-      while (used.includes(slot)) slot++;
+      if (activeNests(this, host.id).length >= hostSlots(host)) return this.fail(p, 'There\'s no room for another nest here.');
       [cx, cy] = hostCenter(host);
     } else {
       cx = m.x | 0; cy = m.y | 0;
@@ -5603,6 +6095,12 @@ class World {
       if (!sitesOf(this, { tile: [cx, cy] }).includes(sp.site)) return this.fail(p, 'This spot doesn\'t suit a ' + sp.name + '.');
     }
     if (!this.hasMats(sp.mats)) return this.fail(p, 'Not enough nest materials.');
+    const old = this._oldNestInWay(host, cx, cy);
+    if (old) this._cleanOut(p, [old], true);
+    if (host) {
+      const used = nestsOfHost(this, host.id).map((n) => n.slot);
+      while (used.includes(slot)) slot++;
+    }
     this.takeMats(sp.mats);
     const n = {
       type: 'nest', kind: sp.id, x: host ? host.x : cx, y: host ? host.y : cy, host: host ? host.id : 0, slot,
@@ -5610,7 +6108,7 @@ class World {
     };
     if (!host && (this.tiles[tIdx(cx, cy)] === T.GRASS || this.tiles[tIdx(cx, cy)] === T.MARSH)) this.setGrass(tIdx(cx, cy), 2);
     this.addObj(n);
-    this.addXP(p, XP.build, 'nest');
+    this.addXP(p, XP.build);
     this.bumpStat('built');
     this.toastAll(p.name + ' built a ' + sp.name + (sp.id === 'wren' ? ' cock nest!' : ' nest!'), 'nest');
     this.ev('fx', 'build', n.id, cx * TS + 8, cy * TS + 8);
@@ -5633,16 +6131,42 @@ class World {
     this._bumpQuests(questAbout('nest', sp.id), p);
   }
 
+  // The old nest that has to be cleaned out before a new one fits: the one on the tile, or on a full host the
+  // oldest of its old nests; null if there is room
+  _oldNestInWay(host, x, y) {
+    if (!host) { const o = this.objs.get(this.occ[tIdx(x, y)]); return isOldNest(o) ? o : null; }
+    const nests = nestsOfHost(this, host.id);
+    if (nests.length < hostSlots(host)) return null;
+    return nests.filter(isOldNest).sort((a, b) => a.d - b.d)[0] || null;
+  }
+  _reachNest(p, n) {
+    const host = n.host ? this.objs.get(n.host) : null;
+    return host ? this.reachObj(p, host, 8) : this.reachTile(p, n.x, n.y);
+  }
+  // Clear old nests away (first: before building a new nest in the same spot)
+  _cleanOut(p, nests, first) {
+    for (const n of nests) {
+      this.removeObj(n);
+      this.addXP(p, XP.clean);
+      if (Math.random() < 0.5) this.gainMat(p, 'feather', 1, [n.x * TS + 8, n.y * TS + 8]);
+    }
+    const msg = first ? 'You cleaned out the old nest first. That gets rid of fleas and mites before the next brood.'
+      : nests.length === 1 ? 'Old nest cleaned out. This gets rid of fleas and mites before the next brood.'
+        : nests.length + ' old nests cleaned out. No fleas or mites for the next broods!';
+    this.toastAll(msg, 'nest');
+  }
+  // The action key at an old nest: clean out every old nest within reach that no bird will come back to
+  actCleanUp(p) {
+    const nests = objsOf(this, 'nest').filter((n) => isSpentNest(n) && this._reachNest(p, n));
+    if (nests.length) this._cleanOut(p, nests);
+  }
+
   actNestClear(p, m) {
     const n = this.objs.get(m.id | 0);
-    if (!n || n.type !== 'nest') return;
-    const host = n.host ? this.objs.get(n.host) : null;
-    if (host ? !this.reachObj(p, host, 8) : !this.reachTile(p, n.x, n.y)) return;
+    if (!n || n.type !== 'nest' || !this._reachNest(p, n)) return;
     const sp = SPECIES_BY_ID[n.kind];
     if (n.st === 'old') {
-      this.removeObj(n);
-      this.toastAll('Old nest cleaned out. This gets rid of fleas and mites before the next brood.', 'nest');
-      if (Math.random() < 0.5) this.gainMat(p, 'feather', 1, [n.x * TS + 8, n.y * TS + 8]);
+      this._cleanOut(p, [n]);
     } else if (n.st === 'built' || n.st === 'cock' || n.st === 'lining') {
       this.removeObj(n);
       const refund = {};
@@ -5659,9 +6183,7 @@ class World {
     if (!o || !o.pl || !this.reachObj(p, o)) return;
     const nests = nestsOfHost(this, o.id);
     if (nests.some((n) => n.st !== 'old' && n.st !== 'built')) return this.fail(p, 'Birds are using it — leave it be!');
-    let key = null;
-    if (o.type === 'struct') key = o.kind;
-    else key = PLANT_ITEM[o.kind];
+    const key = o.type === 'struct' ? o.kind : PLANT_ITEM[o.kind];
     if (!key || !ITEMS[key]) return;
     if (!this.hasRoom(p, key)) return this.fail(p, 'Your bag is full!');
     for (const n of nests) this.removeObj(n);
@@ -5730,21 +6252,21 @@ class World {
   }
 
   actObserve(p, m) {
-    const sp = hasKey(SPECIES_BY_ID, m.sp) ? SPECIES_BY_ID[m.sp] : null;
-    if (!sp) return;
+    const sp = own(SPECIES_BY_ID, m.sp);
+    if (!sp || sp.ambient) return; // common birds are watched on the client alone (see actSexSeen)
     const visiting = this.visitors.some((v) => v.sp === sp.id);
-    if (!visiting && !sp.ambient && !sp.rare) return;
+    if (!visiting && !sp.rare) return;
     const today = dayIdx(this.time);
     // experience for watching birds: once per species per day, plus a bonus for a first sighting
-    const firstEver = sp.ambient || sp.rare ? !this.stats['seen_' + sp.id] : !this.journal[sp.id].seen;
-    if (p.obsD[sp.id] !== today) { p.obsD[sp.id] = today; this.addXP(p, XP.observe + (firstEver ? XP.firstSight : 0), 'observe'); }
-    if (sp.ambient || sp.rare) this.stats['seen_' + sp.id] = 1;
+    const firstEver = sp.rare ? !this.stats['seen_' + sp.id] : !this.journal[sp.id].seen;
+    if (p.obsD[sp.id] !== today) { p.obsD[sp.id] = today; this.addXP(p, XP.observe + (firstEver ? XP.firstSight : 0)); }
+    if (sp.rare) this.stats['seen_' + sp.id] = 1;
     if (this.time.min < 7 * 60) this.stats.early = 1;
     const fa = this._festRunning('dawn');
-    if (fa) this.festCount(p, fa, sp.id, 1, sp.name);
+    if (fa) this.festCount(p, fa, sp.id, 1);
     if (sp.night) { const nl = this.stats.nightList || (this.stats.nightList = []); if (!nl.includes(sp.id)) nl.push(sp.id); }
     this.bumpStat('observed');
-    if (visiting || sp.ambient || this.rare === sp.id) this._recordSex(p, sp, m.sx);
+    if (visiting || this.rare === sp.id) this._recordSex(p, sp, m.sx);
     if (sp.rare) return this._observeRare(p, sp);
     for (const q of QUESTS) {
       const st = this.side[q.id];
@@ -5755,7 +6277,6 @@ class World {
         this.toast(p, questMsg(q, st.seen.length, ' species'), 'star');
       }
     }
-    if (sp.ambient) return;
     const j = this.journal[sp.id];
     if (!j.seen) { j.seen = true; this.ev('jr', sp.id, j); }
     if (this.featured.includes(sp.id) && j.h < 3 && !this.observed[sp.id]) {
@@ -5779,7 +6300,7 @@ class World {
     const page = !sp.ambient && !sp.rare;
     if (all[sp.id] === 3) {
       this.toast(p, 'You have now seen both the male and the female ' + sp.name + (page ? ' — compare them in your journal!' : '!'), 'star');
-      this.addXP(p, XP.pair, 'pair');
+      this.addXP(p, XP.pair);
       this.checkBadges();
     } else if (Object.keys(all).length === 1) {
       this.toast(p, 'That was a ' + (sx === 'm' ? 'male' : 'female') + '! In many birds the sexes look different' + (page ? ' — the Pair page in your journal shows both.' : '.'), 'binoculars');
@@ -5787,7 +6308,7 @@ class World {
   }
   // Common birds are watched without telling the host, unless you can see what sex they are
   actSexSeen(p, m) {
-    const sp = hasKey(SPECIES_BY_ID, m.sp) ? SPECIES_BY_ID[m.sp] : null;
+    const sp = own(SPECIES_BY_ID, m.sp);
     if (sp && sp.ambient) this._recordSex(p, sp, m.sx);
   }
 
@@ -5805,7 +6326,7 @@ class World {
     this.ev('clue', spId, i, src, p ? p.pid : '', p ? p.name : '');
     if (j.h === 3) this.toastAll('Nest blueprint learned: ' + SPECIES_BY_ID[spId].name + '!', 'star');
     this.questCheck();
-    if (p) { this.addXP(p, XP.clue + (j.h === 3 ? XP.blueprint : 0), 'clue'); }
+    if (p) { this.addXP(p, XP.clue + (j.h === 3 ? XP.blueprint : 0)); }
     this.bumpStat('clues');
     return true;
   }
@@ -5813,16 +6334,16 @@ class World {
   dlg(p, npc, lines, opts) { this.evTo(p.pid, 'dlg', { npc, lines, opts }); }
 
   // ---------------------------------------------------------------- rank, badges, friendship
-  addXP(p, n, why) {
+  addXP(p, n) {
     if (!p || !n) return;
     p.xp = (p.xp || 0) + n;
     while (p.lvl < MAX_LEVEL && p.xp >= xpForLevel(p.lvl)) { p.xp -= xpForLevel(p.lvl); p.lvl++; this._levelUp(p); }
     if (p.lvl >= MAX_LEVEL) p.xp = Math.min(p.xp, xpForLevel(p.lvl));
-    this.evTo(p.pid, 'xp', n, why || '');
+    this.evTo(p.pid, 'xp', n);
     this._sendMe(p);
     this._storePlayer(p);
   }
-  teamXP(n, why) { for (const p of this.players.values()) this.addXP(p, n, why); }
+  teamXP(n) { for (const p of this.players.values()) this.addXP(p, n); }
   // Hand out a reward {coins, items, mats} (src: where the things fly from); returns what was given, in words
   _grant(p, r, src) {
     const got = [];
@@ -5855,7 +6376,7 @@ class World {
       this.ev('badges', this.badges);
       this.toastAll('Badge earned: ' + b.name + '! (' + b.desc + ')', 'star');
       this.ev('snd', 'fanfare');
-      this.teamXP(XP.badge, 'badge');
+      this.teamXP(XP.badge);
     }
   }
   hearts(p, npc) { return Math.min(MAX_HEARTS, Math.floor(((p.fr && p.fr[npc]) || 0) / HEART)); }
@@ -5866,7 +6387,7 @@ class World {
     const after = this.hearts(p, npc);
     if (after > before) {
       this.toast(p, NPCS[npc].name + ' likes you more! (' + after + '/' + MAX_HEARTS + ' hearts)', 'heart');
-      this.addXP(p, XP.heart, 'friend');
+      this.addXP(p, XP.heart);
       if (after >= MAX_HEARTS) this.checkBadges();
     }
     this._sendMe(p);
@@ -5903,7 +6424,7 @@ class World {
       this.dlg(p, id, [FEEDER_THANKS[id], '(' + NPCS[id].name + ' fills a feeder and counts ' + birds + ' bird visits.)'], [{ id: 'bye', label: 'Happy counting!' }]);
       this.ev('fx', 'hearts', 0, p.x, p.y - 26);
       this.addFriend(p, id, 20);
-      this.festCount(p, fa, id, birds, 'feeder');
+      this.festCount(p, fa, id, birds);
       return;
     }
     if (p.giftD[id] === today) return this.dlg(p, id, ['You\'ve already brought me something today — you\'re too kind! Come back tomorrow.'], [{ id: 'bye', label: 'Bye' }]);
@@ -5917,7 +6438,7 @@ class World {
     this.dlg(p, id, [pick(GIFT_LINES[kind])], [{ id: 'bye', label: 'You\'re welcome!' }]);
     this.ev('fx', 'hearts', 0, p.x, p.y - 26);
     this.addFriend(p, id, kind === 'love' ? 40 : kind === 'like' ? 25 : 10);
-    this.addXP(p, XP.gift, 'gift');
+    this.addXP(p, XP.gift);
   }
 
   // ---------------------------------------------------------------- festivals
@@ -5935,7 +6456,7 @@ class World {
     }
     if (!this.fest || this.fest.d !== today) this.fest = { id: f.id, d: today, n: 0, tier: 0, seen: [], b: 0, done: false };
     this.festMsg = 'Today is ' + f.name + '! ' + f.task + '.';
-    if (f.id === 'midsummer' && !Array.from(this.objs.values()).some((o) => o.type === 'forage' && o.kind === 'paperbird')) {
+    if (f.id === 'midsummer' && !firstObj(this, 'forage', 'paperbird')) {
       const zones = ['garden', 'village', 'orchard', 'farm', 'meadow', 'pond', 'southmeadow', 'eastmeadow', 'forest', 'garden', 'farm', 'orchard'];
       const reach = this._reachable();
       zones.forEach((z, k) => {
@@ -5954,7 +6475,7 @@ class World {
   // The festival with this id, while its activity is running
   _festRunning(id) { const f = festActive(this.time, this.time.min); return f && f.id === id ? f : null; }
   // One more for the festival tally (a bird kind, a paper bird, a flock or a feeder)
-  festCount(p, f, key, birds, what) {
+  festCount(p, f, key, birds) {
     const st = this.fest;
     if (!st || st.id !== f.id || st.seen.includes(key)) return false;
     st.seen.push(key); st.n++; st.b += birds || 0;
@@ -5982,7 +6503,7 @@ class World {
     this.toastAll(RIBBONS[tier] + ' ribbon at the ' + f.name + '! (+' + pr.coins + ' coins' + keep + ')', 'star');
     this.ev('snd', 'fanfare');
     this.ev('festlog', this.festLog);
-    this.teamXP(pr.xp, 'festival');
+    this.teamXP(pr.xp);
     this.bumpStat('ribbons');
   }
   _festKeepsake(p, id) {
@@ -6028,7 +6549,7 @@ class World {
     const fl = skyFlocks(this).find((x) => x.id === (m.id | 0));
     const pos = fl && flockPos(fl, this.clockMin());
     if (!pos || Math.abs(pos.x - p.x) > 170 || Math.abs(pos.y - p.y) > 150) return;
-    if (this.festCount(p, fa, 'f' + fl.id, fl.n, 'flock')) this.toast(p, 'You counted ' + fl.n + ' ' + fl.kind.name + '!', 'binoculars');
+    if (this.festCount(p, fa, 'f' + fl.id, fl.n)) this.toast(p, 'You counted ' + fl.n + ' ' + fl.kind.name + '!', 'binoculars');
   }
 
   // ---------------------------------------------------------------- notice board
@@ -6057,7 +6578,7 @@ class World {
     this.toastAll(p.name + ' helped ' + NPCS[t.npc].name + ': ' + t.text.toLowerCase() + ' (+' + coins + ' coins)', 'heart');
     this.ev('snd', 'coin');
     this.addFriend(p, t.npc, 15);
-    this.addXP(p, XP.board, 'board');
+    this.addXP(p, XP.board);
     this.bumpStat('board');
   }
 
@@ -6080,7 +6601,7 @@ class World {
       this.addCoins(50);
       this.toastAll(p.name + ' spotted a rare ' + sp.name + '! (+50 coins)', 'star');
       this.ev('snd', 'fanfare');
-      this.addXP(p, XP.rare, 'rare');
+      this.addXP(p, XP.rare);
       this.bumpStat('rare');
     }
     this.evTo(p.pid, 'fact', sp.id, pick(sp.facts));
@@ -6099,12 +6620,12 @@ class World {
   // Rest until the evening (solo only): a gentle way to meet the birds of the night
   actRest(p) {
     const c = firstObj(this, 'building', 'cottage');
-    const benches = Array.from(this.objs.values()).filter((o) => o.type === 'struct' && o.kind === 'gardenbench');
+    const benches = objsOf(this, 'struct', 'gardenbench');
     const near = (c && dist2(p.x, p.y, (c.x + 2.5) * TS, (c.y + 3) * TS) < 48 * 48) || benches.some((o) => dist2(p.x, p.y, o.x * TS + 8, o.y * TS + 12) < 32 * 32);
     if (!near) return;
     if (this.players.size > 1) return this.fail(p, 'In co-op the day keeps everyone\'s pace — resting only works when you play alone.');
     if (this.time.min >= 19 * 60) return this.fail(p, 'It\'s already evening!');
-    if (this.time.min < 11 * 60) for (const o of Array.from(this.objs.values())) if (o.type === 'web') this.removeObj(o);
+    if (this.time.min < 11 * 60) for (const o of objsOf(this, 'web')) this.removeObj(o);
     this.time.min = 19 * 60; this.msAcc = 0;
     this.ev('time', this.time, this.weather);
     this.checkArrivals();
@@ -6181,8 +6702,7 @@ class World {
   // Items can be lost (a spot built over, an old save): top them up when the player asks about the quest
   _respawnQuestItems(q) {
     const st = this.side[q.id];
-    let have = 0;
-    for (const o of this.objs.values()) if (o.type === 'qitem' && o.q === q.id) have++;
+    const have = objsOf(this, 'qitem').filter((o) => o.q === q.id).length;
     this._spawnQuestItems(q, q.n - (st.n || 0) - have);
   }
   // Tiles a player can walk to from the cottage
@@ -6240,7 +6760,7 @@ class World {
     }
     this.toastAll('Quest complete: ' + q.title + '!', 'star');
     this.ev('snd', 'fanfare');
-    this.addXP(p, XP.quest, 'quest');
+    this.addXP(p, XP.quest);
     this.addFriend(p, q.npc, 30);
     if (who !== q.npc) this.addFriend(p, who, 20);
     this.bumpStat('quests');
@@ -6414,8 +6934,7 @@ class World {
   // ---------------------------------------------------------------- nesting
   checkArrivals() {
     const m = this.time.min;
-    for (const n of Array.from(this.objs.values())) {
-      if (n.type !== 'nest') continue;
+    for (const n of objsOf(this, 'nest')) {
       const sp = SPECIES_BY_ID[n.kind];
       if (n.st === 'built') {
         if (!n.arr) {
@@ -6452,8 +6971,7 @@ class World {
   }
 
   _checkWren() {
-    const cocks = [];
-    for (const o of this.objs.values()) if (o.type === 'nest' && o.kind === 'wren' && o.st === 'cock') cocks.push(o);
+    const cocks = objsOf(this, 'nest', 'wren').filter((o) => o.st === 'cock');
     if (cocks.length < 2) return;
     const sp = SPECIES_BY_ID.wren;
     for (const a of cocks) for (const b of cocks) {
@@ -6472,8 +6990,8 @@ class World {
 
   _progressNests(sum) {
     const season = this.time.season;
-    for (const n of Array.from(this.objs.values())) {
-      if (n.type !== 'nest') continue;
+    let fellApart = 0;
+    for (const n of objsOf(this, 'nest')) {
       const sp = SPECIES_BY_ID[n.kind];
       switch (n.st) {
         case 'built': {
@@ -6499,7 +7017,7 @@ class World {
             } else {
               n.ch = n.cl || n.eggs; n.eggs = 0;
               sum.push(['chick', n.ch + ' ' + sp.name + ' chicks hatched!']);
-              this.teamXP(XP.hatch, 'hatch');
+              this.teamXP(XP.hatch);
             }
           } else if (n.t === 1) {
             n.eggs = n.cl || n.eggs;
@@ -6516,14 +7034,15 @@ class World {
         case 'old':
           n.t++;
           if (sp.reuse && n.t >= 2 && sp.breed.includes(season)) { n.st = 'built'; n.t = 0; n.arr = 0; sum.push(['nest', sp.name + 's are refurbishing their old nest.']); }
+          else if (!oldNestStays(this, n) && n.t >= OLD_NEST_DAYS) { this.removeObj(n); fellApart++; }
           break;
       }
     }
+    if (fellApart) sum.push(['nest', fellApart === 1 ? 'An old nest fell apart by itself. Its spot is free again.' : fellApart + ' old nests fell apart by themselves. Their spots are free again.']);
     // cuckoo
     const cu = this.journal.cuckoo, rw = this.journal.reedwarbler;
     if (cu.h >= 3 && rw.n > 0 && SPECIES_BY_ID.cuckoo.breed.includes(season)) {
-      const c = [];
-      for (const o of this.objs.values()) if (o.type === 'nest' && o.kind === 'reedwarbler' && o.st === 'eggs' && o.t <= 1 && !o.cu) c.push(o);
+      const c = objsOf(this, 'nest', 'reedwarbler').filter((o) => o.st === 'eggs' && o.t <= 1 && !o.cu);
       if (c.length && Math.random() < 0.85) {
         const n = pick(c);
         n.cu = 1;
@@ -6539,7 +7058,7 @@ class World {
     j.n++;
     this.stats.fledged++;
     this._bumpQuests(questAbout('fledge', id), null, sum);
-    this.teamXP(XP.fledge + (j.n === 1 ? XP.newSpecies : 0), 'fledge');
+    this.teamXP(XP.fledge + (j.n === 1 ? XP.newSpecies : 0));
     if (j.n === 1) {
       j.first = dateStr(this.time);
       if (j.h < 3) j.h = 3;
@@ -6816,7 +7335,7 @@ function C(hex, alpha) {
   const key = alpha == null ? hex : hex + '/' + alpha;
   let v = _colCache.get(key);
   if (v !== undefined) return v;
-  let r = 0, g = 0, b = 0, a = 255;
+  let r, g, b, a = 255;
   if (hex.length === 4) {
     r = parseInt(hex[1] + hex[1], 16); g = parseInt(hex[2] + hex[2], 16); b = parseInt(hex[3] + hex[3], 16);
   } else {
@@ -8468,6 +8987,21 @@ BIRD_T.crow = (() => {
   return t;
 })();
 
+// A wader (the oystercatcher): the tern's slim body and long bill, with a short square tail instead of the fork.
+// Per frame: the pixels that become empty, and the ones that become tail
+BIRD_T.wader = (() => {
+  const t = Object.assign({}, BIRD_T.tern);
+  const sit = { clear: [[4, 14], [8, 14], [1, 15], [2, 15], [9, 15]], tail: [[7, 14]] };
+  const fly = { clear: [[0, 7], [0, 9], [0, 10]], tail: [[2, 9]] };
+  for (const [f, cut] of [['perch', sit], ['peck', sit], ['fly1', fly], ['fly2', fly]]) {
+    const g = BIRD_T.tern[f].map((row) => row.split(''));
+    for (const [x, y] of cut.clear) g[y][x] = '.';
+    for (const [x, y] of cut.tail) g[y][x] = 'a';
+    t[f] = g.map((r) => r.join(''));
+  }
+  return t;
+})();
+
 // Beak shapes for the small template, relative to the first beak pixel
 const BEAKS = {
   short: [[0, 0], [1, 0], [0, 1]],
@@ -8547,7 +9081,8 @@ const _set = (g, x, y, ch, only) => { const c = _at(g, x, y); if (c !== null && 
 const _first = (g, ch) => { for (let y = 0; y < g.length; y++) { const x = g[y].indexOf(ch); if (x >= 0) return [x, y]; } return null; };
 const _rowOf = (g, ch, last) => { for (let i = 0; i < g.length; i++) { const y = last ? g.length - 1 - i : i; if (g[y].includes(ch)) return y; } return -1; };
 const _xs = (g, y, ch) => g[y].map((c, i) => (c === ch ? i : -1)).filter((i) => i >= 0);
-const SEX_MODS = {
+// Little pixel changes to a body template: per species (sp.mods, every look) or per sex (SEXES[id].mods)
+const BIRD_MODS = {
   // the cob's bigger black knob above the bill
   knob(g) { const p = _first(g, 'g'); if (p) _set(g, p[0] + 1, p[1] - 1, 'g', '.c'); },
   // the drake's curled black tail feathers
@@ -8572,15 +9107,24 @@ const SEX_MODS = {
   forehead(g) { const y = _rowOf(g, 'E') - 1; if (y < 0) return; const xs = _xs(g, y, 'c'); if (xs.length) g[y][xs[xs.length - 1]] = 'z'; },
   // the coloured base of the bill
   billBase(g) { const y = _rowOf(g, 'b'); if (y >= 0) g[y][_xs(g, y, 'b')[0]] = 'h'; },
+  // a white spot between the eye and the bill (the Goldeneye drake)
+  cheekSpot(g) { const p = _first(g, 'E'); if (p) { _set(g, p[0] + 1, p[1] + 1, 'g', 'c'); _set(g, p[0] + 2, p[1] + 1, 'g', 'c'); } },
+  // coloured flanks, where the wing meets the belly (the Redwing's red)
+  flank(g) {
+    for (const r of g) {
+      const x = r.findIndex((c, i) => c === 'y' && r[i - 1] === 'w');
+      if (x > 0) { r[x] = 'g'; if (r[x + 1] === 'y') r[x + 1] = 'g'; }
+    }
+  },
   // white spots near the wing tips and white tail corners (the cuckoo template)
   nightjarWhite(g, f) {
     const spots = { perch: [[0, 13], [1, 13], [10, 12]], peck: [[0, 13], [1, 13], [10, 12]], fly1: [[0, 6], [0, 8], [8, 2]], fly2: [[0, 6], [0, 8], [7, 11]] }[f] || [];
     for (const [x, y] of spots) _set(g, x, y, 'g', 'ap');
   },
 };
-function applySexMods(rows, mods, frame) {
+function applyBirdMods(rows, mods, frame) {
   const g = rows.map((r) => r.split(''));
-  for (const k of mods) SEX_MODS[k](g, frame);
+  for (const k of mods) BIRD_MODS[k](g, frame);
   return g.map((r) => r.join(''));
 }
 
@@ -8588,11 +9132,17 @@ function applySexMods(rows, mods, frame) {
 // 'f' female, 'e' a male in eclipse plumage, 'j' a youngster (see sexVariant in js/data/sexes.js)
 function birdLook(sp, v) {
   const s = v && typeof SEXES !== 'undefined' ? SEXES[sp.id] : null;
-  if (!s) return { col: sp.col, crest: sp.crest, mods: null };
-  if (v === 'e') return { col: Object.assign({}, sp.col, s.fem, s.eclipse.col), crest: sp.crest, mods: null };
-  if (v === 'j') return { col: Object.assign({}, sp.col, s.juv), crest: sp.crest, mods: null };
-  const fem = v === 'f';
-  return { col: Object.assign({}, sp.col, fem ? s.fem : s.mal), crest: fem && s.fcrest ? s.fcrest : sp.crest, mods: (s.mods && s.mods[v]) || null };
+  const look = { col: sp.col, crest: sp.crest, mods: sp.mods || [] };
+  if (!s) return look;
+  if (v === 'e') look.col = Object.assign({}, sp.col, s.fem, s.eclipse.col);
+  else if (v === 'j') look.col = Object.assign({}, sp.col, s.juv);
+  else {
+    const fem = v === 'f';
+    look.col = Object.assign({}, sp.col, fem ? s.fem : s.mal);
+    if (fem && s.fcrest) look.crest = s.fcrest;
+    if (s.mods && s.mods[v]) look.mods = look.mods.concat(s.mods[v]);
+  }
+  return look;
 }
 
 // Build all frames for one look of a species: {perch, peck, fly1, fly2, hop} plus mirrored *_L
@@ -8608,16 +9158,16 @@ function buildBirdSprites(sp, v) {
     if (sp.tufts && sp.body === 'owl' && (name === 'perch' || name === 'peck')) {
       // ear tufts above the head
       const g = rows.map((r) => r.split(''));
-      let top = g.findIndex((r) => r.includes('c'));
+      const top = g.findIndex((r) => r.includes('c'));
       if (top > 0) {
         const xs = g[top].map((ch, i) => (ch === 'c' ? i : -1)).filter((i) => i >= 0);
         const l = xs[0], r = xs[xs.length - 1];
         g[top - 1][l] = 'c'; g[top - 1][r] = 'c';
         if (top > 1) { g[top - 2][Math.max(0, l - 1)] = 'c'; g[top - 2][Math.min(g[0].length - 1, r + 1)] = 'c'; }
-        rows = g.map((r) => r.join(''));
+        rows = g.map((row) => row.join(''));
       }
     }
-    if (look.mods) rows = applySexMods(rows, look.mods, name);
+    if (look.mods.length) rows = applyBirdMods(rows, look.mods, name);
     const px = Pix.rows(rows, pal).pad(1, 1, 1, 1);
     shadeOutline(px, look.col.o || '#1d1a2b', 0.62);
     out[name] = px;
@@ -9012,7 +9562,7 @@ const FRINGE = [];
     for (let v = 0; v < 4; v++) {
       const m = new Uint8Array(TS * TS);
       for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
-        let inside = false;
+        let inside;
         const nz = (t) => valueNoise(t * 0.55 + v * 7.3, d * 3.1, 4242);
         if (d < 4) {
           const along = d === 0 || d === 2 ? x : y;
@@ -10522,7 +11072,7 @@ const ROOF_MATS = {
   },
   shingle(x, ry, P, seed) { // wooden shakes
     const row = Math.floor(ry / 4), k = ry % 4;
-    let start = -(hash32(row, 0, seed) % 5), i = 0, w = 0;
+    let start = -(hash32(row, 0, seed) % 5), i = 0, w;
     for (; ; i++) { w = 3 + (hash32(row, i + 1, seed) % 4); if (start + w > x - Math.floor(x / 64) * 64) break; start += w; }
     const v = bh(row, i, seed + 3);
     let c = v < 0.3 ? mix(P.m, P.d, 0.4) : v > 0.8 ? mix(P.m, P.l, 0.5) : P.m;
@@ -11561,9 +12111,10 @@ function genPerson(o, dir, frame) {
       armDown(2, ly, 'L'); armDown(12, ry, 'R');
       if (d === 0) hold(13, ry + armLen + 1);
     }
+  } else if (act) {
+    rect(8, 12, 5, 2, sleeve.d); rect(8, 12, 5, 1, sleeve.m); rect(13, 11, 2, 2, S.m);
   } else {
-    if (act) { rect(8, 12, 5, 2, sleeve.d); rect(8, 12, 5, 1, sleeve.m); rect(13, 11, 2, 2, S.m); }
-    else { const sw = walk * 2; armDown(7 + sw, 11, 'M'); hold(8 + sw, 11 + armLen + 1); }
+    const sw = walk * 2; armDown(7 + sw, 11, 'M'); hold(8 + sw, 11 + armLen + 1);
   }
 
   // ------------------------------------------------ head
@@ -11974,7 +12525,7 @@ function genPortrait(o) {
 function genLandmark(kind, season) {
   const rnd = artRng('landmark' + kind + season);
   const lichen = ['#e0a830', '#b8c87a', '#c8d0a8'];
-  let px, fw = (LANDMARKS[kind].w || 1) * TS;
+  let px;
   switch (kind) {
     case 'oak': {
       px = new Pix(84, 86);
@@ -12148,7 +12699,7 @@ const MAT_ICON = {
   mud(px) { px.ellipse(8, 10, 6, 4.5, '#5e4630'); px.ellipse(7, 8.5, 4, 2.6, '#7c6044'); px.set(5, 7, '#a8906a'); px.set(6, 7, '#a8906a'); px.set(11, 12, '#3e2c1c'); },
   feather(px) { px.thick(4, 13, 12, 3, 3, '#f4f2ee'); px.line(4, 13, 12, 3, '#c8c6c0'); px.line(3, 14, 5, 12, '#8a8a8a'); px.set(12, 2, '#ffffff'); px.set(8, 6, '#ffffff'); },
   wool(px) { for (const [x, y, r] of [[6, 9, 3.5], [10, 8, 3.5], [8, 6, 3], [9, 11, 3]]) px.disc(x, y, r, '#f4f2ee'); for (const [x, y] of [[5, 10], [9, 6], [11, 10], [7, 12]]) px.set(x, y, '#d8d4cc'); },
-  hair(px) { for (let i = 0; i < 4; i++) { let x = 4 + i * 2; for (let y = 2; y < 14; y++) { px.set(x + Math.round(Math.sin(y * 0.7 + i) * 1.2), y, i % 2 ? '#5a3a22' : '#7a5232'); } } },
+  hair(px) { for (let i = 0; i < 4; i++) { const x = 4 + i * 2; for (let y = 2; y < 14; y++) { px.set(x + Math.round(Math.sin(y * 0.7 + i) * 1.2), y, i % 2 ? '#5a3a22' : '#7a5232'); } } },
   silk(px) { for (let a = 0; a < 40; a++) { const t = a * 0.45, r = 1 + a * 0.15; px.set(8 + Math.cos(t) * r, 8 + Math.sin(t) * r, '#f4f8ff'); } px.set(8, 8, '#ffffff'); px.set(3, 3, '#cfe8f4'); px.set(12, 12, '#cfe8f4'); },
   lichen(px) { px.ellipse(8, 9, 6, 4.5, '#9aa088'); for (const [x, y, c] of [[5, 7, '#e8b030'], [9, 6, '#b8c87a'], [11, 10, '#e8b030'], [6, 11, '#c8d898'], [8, 9, '#b8c87a'], [4, 9, '#d8a020']]) { px.set(x, y, c); px.set(x + 1, y, c); } },
   leaves(px) { px.poly([[3, 13], [6, 4], [13, 2], [11, 10]], '#c8662a'); px.line(3, 13, 12, 3, '#8a3e1a'); px.line(6, 9, 9, 10, '#8a3e1a'); px.line(7, 7, 6, 4, '#8a3e1a'); px.set(9, 4, '#e8a040'); },
@@ -12678,7 +13229,7 @@ const Input = {
     return [x, y];
   },
 
-  startText(initial) {
+  startText() {
     this.text.on = true;
     if (this.touchMode) {
       if (!this.hiddenInput) {
@@ -12799,7 +13350,8 @@ const LofiSamples = {
     if (this.cache.has(key)) return true;
     const sr = Math.round(ctx.sampleRate / 2);
     let job = this.jobs.get(key);
-    if (!job) { job = kind === 'piano' ? pianoSamples(sr, m) : (function* () { return pluckSamples(sr, m, kind === 'bass'); })(); this.jobs.set(key, job); }
+    // a piano note is made a bit at a time (a generator); a plucked one in a single step
+    if (!job) { job = kind === 'piano' ? pianoSamples(sr, m) : { next: () => ({ done: true, value: pluckSamples(sr, m, kind === 'bass') }) }; this.jobs.set(key, job); }
     for (;;) {
       const r = job.next();
       if (r.done) {
@@ -13485,7 +14037,7 @@ class LofiRadio {
         const pool = notesIn(pcs, 64, 86), target = I.next[0].v[I.next[0].v.length - 1];
         const from = pool.findIndex((m) => m > ch.v[ch.v.length - 1] + 2);
         const down = target <= ch.v[ch.v.length - 1] || r() < 0.6;
-        let idx = from < 0 ? pool.length - 1 : from;
+        const idx = from < 0 ? pool.length - 1 : from;
         const steps = shortFill ? [[12, 14], [13, 14, 15], [12, 13, 14]][Math.floor(r() * 3)] : [[10, 11, 12, 14], [10, 12, 13, 14], [11, 12, 13, 14, 15]][Math.floor(r() * 3)];
         steps.forEach((s, i) => {
           const m = pool[clamp(down ? idx - i : idx - steps.length + i + 1, 0, pool.length - 1)];
@@ -13507,7 +14059,7 @@ class LofiRadio {
     if (song.guitar === 'arp') {
       for (let k = 0; k < I.b.length; k++) {
         const ch = I.b[k], s0 = I.b.length > 1 && k ? 8 : 0, n = I.b.length > 1 ? 4 : 8, end = I.chordEnd(k) + 0.3;
-        let bass = 40 + ((ch.root - 4 + 12) % 12);
+        const bass = 40 + ((ch.root - 4 + 12) % 12);
         const pcs = [(ch.root + chordThird(ch)) % 12, (ch.root + chordSeventh(ch)) % 12, (ch.root + (ch.iv.includes(14) ? 14 : 7)) % 12];
         const upper = notesIn(pcs, 55, 71).slice(0, 4);
         const pattern = [-1, 0, 1, 2, -1, 2, 1, 0];
@@ -13657,9 +14209,11 @@ const Audio2 = {
   },
 
   // --------------------------------------------------------------- primitives
+  // Where a sound at (x, y) goes: a gain node, with volume and pan by distance to the listener;
+  // null when there is no sound or it is too far away to hear
   _out(x, y) {
-    // spatial: volume & pan by distance to listener
     const c = this.ctx;
+    if (!c) return null;
     const g = c.createGain();
     let v = 1;
     if (x != null) {
@@ -13710,7 +14264,6 @@ const Audio2 = {
 
   // --------------------------------------------------------------- effects
   sfx(name, x, y) {
-    if (!this.ctx) return;
     const d = this._out(x, y);
     if (!d) return;
     const t = this.ctx.currentTime + 0.01;
@@ -13760,7 +14313,6 @@ const Audio2 = {
 
   // --------------------------------------------------------------- bird songs
   song(spId, x, y) {
-    if (!this.ctx) return;
     const d = this._out(x, y);
     if (!d) return;
     // a bird singing close by: the music makes room for it
@@ -13889,6 +14441,24 @@ const Audio2 = {
       case 'starling': { let k = 0; for (let i = 0; i < 10; i++) { const r = R(); if (r < 0.3) this.noise(d, t + k, 0.05, 0.06, 'bandpass', 3000 + R() * 2000, 0, 6); else T(k, 1500 + R() * 4000, 1500 + R() * 4000, 0.1 + R() * 0.15, 0.05); k += 0.14 + R() * 0.1; } break; }
       case 'magpie': for (let i = 0; i < 6; i++) { this.noise(d, t + i * 0.11, 0.07, 0.16, 'bandpass', 1900, 1500, 2.5); this.tone(d, t + i * 0.11, 900, 700, 0.06, 0.04, 'sawtooth'); } break;
       // the females' own calls (js/data/sexes.js: fsong)
+      case 'dunnock': { let k = 0; for (let i = 0; i < 18; i++) { const f = 4300 + R() * 1700; T(k, f, f * (0.85 + R() * 0.3), 0.05, 0.045); k += 0.055 + R() * 0.02; } break; } // a hurried, squeaky warble
+      case 'greenfinch': { for (let i = 0; i < 7; i++) T(i * 0.09, 3300 + (i % 2) * 500, 3100, 0.07, 0.05); T(0.8, 3200, 4200, 0.75, 0.022, 'sawtooth'); this.noise(d, t + 0.8, 0.75, 0.035, 'bandpass', 3600, 4400, 4); break; } // twitters, then the long, wheezing "dzweee"
+      case 'coaltit': for (let i = 0; i < 4; i++) { T(i * 0.28, 7200, 7000, 0.08, 0.045); T(i * 0.28 + 0.11, 5600, 5300, 0.1, 0.045); } break; // a fast, high "tee-chu, tee-chu"
+      case 'mistlethrush': { let k = 0; for (let p = 0; p < 3; p++) { const n = 3 + Math.floor(R() * 2); for (let i = 0; i < n; i++) { const f = 2100 + R() * 1500; T(k, f, f * (0.85 + R() * 0.3), 0.12, 0.08); k += 0.15; } k += 0.4; } break; } // loud, wild phrases with pauses
+      case 'treesparrow': for (let i = 0; i < 4; i++) { const f = 3900 + R() * 500; T(i * 0.18, f, f * 0.8, 0.06, 0.055, 'triangle'); } break; // higher, sharper chirps than a House Sparrow's
+      case 'reedbunting': T(0, 4800, 4400, 0.12, 0.05); T(0.3, 4800, 4400, 0.12, 0.05); T(0.55, 5300, 4700, 0.1, 0.05); for (let i = 0; i < 4; i++) T(0.75 + i * 0.07, 6000, 5200, 0.04, 0.04); break; // short and jerky
+      case 'coot': T(0, 2700, 2000, 0.05, 0.08, 'square'); this.noise(d, t, 0.05, 0.05, 'highpass', 3000, 3000, 1); T(0.4, 2800, 2100, 0.05, 0.07, 'square'); break; // his high, sharp "pix"
+      case 'cootF': this.tone(d, t, 720, 520, 0.16, 0.09, 'square'); this.noise(d, t, 0.16, 0.06, 'bandpass', 900, 700, 2); break; // her croaking "krök"
+      case 'reedling': for (let i = 0; i < 3; i++) T(i * 0.28 + R() * 0.05, 3400, 3200, 0.07, 0.06, 'triangle'); break; // a metallic "ping"
+      case 'oystercatcher': { let k = 0; for (let i = 0; i < 9; i++) { T(k, 3100, 2500, 0.1, 0.08); k += Math.max(0.09, 0.24 - i * 0.02); } break; } // loud piping: "kleep, kleep"
+      case 'wryneck': for (let i = 0; i < 10; i++) T(i * 0.16, 1450 + i * 12, 1250 + i * 12, 0.11, 0.035, 'sawtooth'); break; // a nasal "kyee-kyee-kyee"
+      case 'sparrowhawk': for (let i = 0; i < 8; i++) T(i * 0.1, 2400, 2100, 0.06, 0.07, 'triangle'); break; // a rapid "kek-kek-kek"
+      case 'goldeneye': T(0, 1800, 2600, 0.12, 0.04, 'sawtooth'); this.noise(d, t + 0.14, 0.25, 0.05, 'bandpass', 1400, 1100, 3); break; // the drake's nasal, rattling courtship call
+      case 'goldeneyeF': for (let i = 0; i < 2; i++) { this.tone(d, t + i * 0.3, 540, 440, 0.18, 0.06, 'sawtooth'); this.noise(d, t + i * 0.3, 0.18, 0.05, 'bandpass', 700, 600, 2); } break; // her hoarse "garr, garr"
+      case 'blackwoodpecker': { for (let i = 0; i < 30; i++) this.noise(d, t + i * 0.06, 0.04, 0.5 - i * 0.008, 'bandpass', 450, 0, 3); for (let i = 0; i < 5; i++) T(2.2 + i * 0.22, 1900, 1600, 0.13, 0.07, 'triangle'); break; } // long drumming, then ringing calls
+      case 'peregrine': for (let i = 0; i < 6; i++) T(i * 0.2, 1700, 1400, 0.15, 0.04, 'sawtooth'); break; // a harsh "kek-kek-kek"
+      case 'fieldfare': for (let i = 0; i < 4; i++) this.noise(d, t + i * 0.12, 0.08, 0.08, 'bandpass', 2400, 1800, 3); break; // a chattering "chack-chack"
+      case 'redwing': T(0, 7400, 6800, 0.3, 0.03); break; // the thin "tseep" heard on autumn nights
       case 'cuckooF': for (let i = 0; i < 14; i++) { const f = 1500 - i * 18 + R() * 80; T(i * 0.07, f, f * 0.82, 0.05, 0.07 - i * 0.002, 'sine'); } break; // the bubbling call
       case 'tawnyF': T(0, 1250, 1450, 0.07, 0.09, 'triangle'); T(0.1, 1450, 2050, 0.17, 0.11, 'triangle'); this.noise(d, t + 0.1, 0.17, 0.03, 'bandpass', 1900, 1900, 3); break; // "ke-wick"
       default: T(0, 4000, 3500, 0.1, 0.05);
@@ -14036,9 +14606,7 @@ const Audio2 = {
 
 class ClientState {
   constructor() {
-    this.objs = new Map();
-    this.occ = new Int32Array(MAP_W * MAP_H);
-    this.byTile = new Map();
+    idxReset(this);
     this.players = new Map();
     this.animals = new Map();
     this.dirtyTiles = new Set();
@@ -14055,9 +14623,7 @@ class ClientState {
     this.name = s.name; this.seed = s.seed; this.me = s.you; this.mpm = s.mpm || MS_PER_MIN;
     this.tiles = b64decode(s.tiles);
     this.grass = b64decode(s.grass);
-    this.objs = new Map();
-    this.occ = new Int32Array(MAP_W * MAP_H);
-    this.byTile = new Map();
+    idxReset(this);
     for (const o of s.objs) idxAdd(this, o);
     this.objVer++;
     this.time = s.time; this.weather = s.weather; this.coins = s.coins; this.mats = s.mats;
@@ -14079,8 +14645,8 @@ class ClientState {
     const old = this.players;
     this.players = new Map();
     for (const p of s.players) {
-      const prev = old.get(p.pid);
-      this.players.set(p.pid, Object.assign({ tx: p.x, ty: p.y, m: 0, a: '', walkT: 0 }, prev || {}, p, { tx: p.x, ty: p.y }));
+      const was = old.get(p.pid);
+      this.players.set(p.pid, Object.assign({ tx: p.x, ty: p.y, m: 0, a: '', walkT: 0 }, was || {}, p, { tx: p.x, ty: p.y }));
     }
     this.animals = new Map();
     for (const a of s.animals || []) this._animal(a);
@@ -14224,7 +14790,7 @@ class ClientState {
         case 'side': this.side = e[1]; break;
         case 'prog': this.prog = e[1]; break;
         case 'mpm': this.clockMs = this.clockMs * e[1] / (this.mpm || MS_PER_MIN); this.mpm = e[1]; break;
-        case 'xp': game.onXP(e[1], e[2]); break;
+        case 'xp': game.onXP(e[1]); break;
         case 'lvl': game.onLevel(e[1], e[2]); break;
         case 'badges': this.badges = e[1]; break;
         case 'board': this.board = e[1]; break;
@@ -14440,6 +15006,22 @@ const BIRD_PREFS = {
   sparrow: { ground: 6, roof: 2, shrub: 2, post: 1, feeder: 14, bath: 3 },
   starling: { ground: 8, tree: 1, post: 1, feeder: 3, bath: 3 },
   magpie: { ground: 5, tree: 4, roof: 1 },
+  dunnock: { ground: 6, shrub: 5, feeder: 1 },
+  greenfinch: { tree: 5, shrub: 3, feeder: 7, ground: 1 },
+  coaltit: { pine: 8, tree: 2, feeder: 4 },
+  mistlethrush: { tree: 6, ground: 5 },
+  treesparrow: { shrub: 5, ground: 4, feeder: 3, tree: 2 },
+  reedbunting: { reed: 7, shrub: 2, ground: 2 },
+  coot: { water: 9, shore: 1 },
+  reedling: { reed: 10 },
+  oystercatcher: { shore: 8, ground: 2 },
+  wryneck: { ground: 5, tree: 5 },
+  sparrowhawk: { air: 5, tree: 3, pine: 2 },
+  goldeneye: { water: 10 },
+  blackwoodpecker: { trunk: 9, ground: 1 },
+  peregrine: { air: 6, ground: 4 },
+  fieldfare: { ground: 6, tree: 4 },
+  redwing: { ground: 5, tree: 4, shrub: 1 },
 };
 
 // Height of a nest above ground and x offset, per tree kind
@@ -14619,8 +15201,9 @@ class Birds {
     this.agents = this.agents.filter((a) => a.role === 'parent' || a.role === 'family' || a.role === 'duckling');
     const S = this.S;
     const season = S.time.season;
-    // common birds: small flocks of sparrows, starlings and magpies
+    // common birds: small flocks of sparrows, starlings and magpies (and of winter thrushes, in their season)
     for (const sp of AMBIENT) {
+      if (!sp.present.includes(season)) continue;
       for (const zone of sp.zones) {
         const n = Math.max(1, Math.round(sp.flock * (0.6 + Math.random() * 0.6)));
         const base = this.pickPerch(sp.id, zone);
@@ -14711,7 +15294,8 @@ class Birds {
         break;
       }
       case 'chicks':
-        if (sp === 'mallard') {
+        if (spec.body === 'duck' && sx.care === 'f') {
+          // a duck leads her ducklings on the water (Mallard, Goldeneye)
           add('mother', 'f');
           for (let i = 0; i < Math.min(6, n.ch || 4); i++) out.push({ sp, role: 'duckling', job: 'duckling', sex: 'j' });
         } else if (spec.precocial) {
@@ -14986,7 +15570,6 @@ class Birds {
             if (anc.box || anc.hole) a.hidden = true;
             Audio2.sfx('chirps', anc.x, anc.y - anc.z);
           });
-          return;
         } else {
           const p = Math.random() < 0.5 ? this._nearPerch(n, anc, Math.random() < 0.5 ? 0 : 1) : this.pickPerch(a.sp, a.zone, anc);
           if (p) this.flyTo(a, p, 75);
@@ -15505,10 +16088,7 @@ class Renderer {
       const e = this._e(p.y, spr.img, Math.round(p.x) - spr.ax, Math.round(p.y) - spr.ay);
       e.sh = 6; e.sx = p.x; e.sy = p.y;
     }
-    const clock = S.clock();
-    for (const k in NPCS) {
-      const n = npcPos(k, clock);
-      if (n.away) continue;
+    for (const [k, n] of npcsAbout(S.clock())) {
       const nx = n.x * TS, ny = n.y * TS;
       if (nx < cx0 - 40 || nx > cx0 + view.w + 40 || ny < cy0 - 20 || ny > cy0 + view.h + 50) continue;
       const step = Math.floor((now + k.length * 97) / 150) % 4;
@@ -15887,11 +16467,7 @@ class Renderer {
     if (nightF > 0.15) {
       const fixed = this._lightSources(S);
       for (let k = 0; k < fixed.length; k += 3) add(fixed[k] - cx0, fixed[k + 1] - cy0, fixed[k + 2]);
-      for (const k in NPCS) {
-        if (NPC_LOOKS[k].prop !== 'lantern') continue;
-        const n = npcPos(k, m);
-        if (!n.away) add(n.x * TS - cx0, n.y * TS - 12 - cy0, 30);
-      }
+      for (const [k, n] of npcsAbout(m)) if (NPC_LOOKS[k].prop === 'lantern') add(n.x * TS - cx0, n.y * TS - 12 - cy0, 30);
       for (const p of S.players.values()) if (!p.sleep) add(p.x - cx0, p.y - 12 - cy0, 32);
       FestivalView.lights(S, m, now, (x, y, r) => add(x - cx0, y - cy0, r));
     }
@@ -15934,7 +16510,7 @@ class Renderer {
     for (let k = 0; k < lights.length; k += 3) { const r = lights[k + 2] + 2; mark(lights[k] - r, lights[k + 1] - r, lights[k] + r, lights[k + 1] + r); }
     if (flies) for (const f of this.fireflies) if (f.on) mark(f.sx - 8, f.sy - 8, f.sx + 8, f.sy + 8);
     g.fillStyle = 'rgb(' + col.join(',') + ')';
-    if (anyLit) g.save(), g.beginPath();
+    if (anyLit) { g.save(); g.beginPath(); }
     for (let cy = 0; cy < ncy; cy++) {
       for (let cx = 0; cx < ncx;) {
         const on = lit[cy * ncx + cx];
@@ -16177,20 +16753,17 @@ class UI {
     return false;
   }
 
+  // A slot that is a button: an icon, maybe with a red number badge (e.g. unread letters)
   iconButton(id, spr, x, y, opts) {
     opts = opts || {};
-    const s = opts.size || 20;
-    const st = this.widget(id, x, y, s, s);
-    this.panel(opts.selected ? 'slotsel' : (st.over || st.focused) ? 'slothot' : 'slot', x, y, s, s);
-    this.icon(spr, x + (s - 16) / 2, y + (s - 16) / 2);
+    const clicked = this.slot(id, x, y, spr, null, opts);
     if (opts.badge) {
+      const s = opts.size || 20;
       this.rect(x + s - 6, y - 1, 7, 7, '#c8483a');
       this.text(String(opts.badge), x + s - 5, y - 1, '#ffffff');
     }
-    if (st.focused) this.focusRing(x, y, s, s);
-    if (opts.tip && (st.over || st.focused)) this.tip = opts.tip;
-    if (st.clicked) { Audio2.sfx('click'); return true; }
-    return false;
+    if (clicked) Audio2.sfx('click');
+    return clicked;
   }
 
   // An inventory-like slot with an icon and count
@@ -16254,7 +16827,7 @@ class UI {
     const shown = value + (active && Math.floor(performance.now() / 400) % 2 ? '_' : '');
     this.text(shown || (active ? '' : opts.placeholder || ''), x + 4, y + 3, value ? UI_COL.ink : UI_COL.muted);
     if (st.focused && !active) this.focusRing(x, y, w, 14);
-    if (st.clicked && !active) { this.editing = id; Input.startText(value); return value; }
+    if (st.clicked && !active) { this.editing = id; Input.startText(); return value; }
     if (active) {
       const v = Input.typeInto(value, maxLen || 20);
       if (Input.text.enter || Input.text.esc) { this.editing = null; Input.stopText(); }
@@ -16347,6 +16920,16 @@ function camStyle(sp) {
   return 'cup';
 }
 const camGeo = (style) => CAM_GEO[style] || CAM_GEO.cup;
+// The down of chicks that run about: [body, markings]; ducklings and waders unless listed
+const RAIL_DOWN = ['#2a2420', '#4a4038'];
+const RUNNER_DOWN = {
+  duckling: ['#e6cf5a', '#6e5a2a'], wader: ['#b89a6a', '#5a4630'],
+  moorhen: RAIL_DOWN, waterrail: RAIL_DOWN, corncrake: RAIL_DOWN, coot: RAIL_DOWN,
+  swan: ['#a8a4a0', '#c8c4c0'], goldeneye: ['#4a4442', '#e8e4dc'],
+};
+// chicks with a red bill (and, the coot's, a red bald patch)
+const RED_BILLED_CHICKS = ['moorhen', 'coot'];
+
 // How a species' chicks look and behave in the nest
 function camChickType(sp) {
   if (sp.precocial) return 'prec';
@@ -16722,15 +17305,14 @@ class NestCam {
 
   // A downy chick that runs about (plovers, ducklings, moorhens…)
   runner(sp, x, y, face, peck) {
-    const dark = ['moorhen', 'waterrail', 'corncrake'].includes(sp.id), grey = sp.id === 'swan', duck = sp.body === 'duck' && !dark;
-    const c1 = dark ? '#2a2420' : grey ? '#a8a4a0' : duck ? '#e6cf5a' : '#b89a6a', c2 = dark ? '#4a4038' : grey ? '#c8c4c0' : duck ? '#6e5a2a' : '#5a4630';
+    const [c1, c2] = RUNNER_DOWN[sp.id] || (sp.body === 'duck' ? RUNNER_DOWN.duckling : RUNNER_DOWN.wader);
     const sz = sp.big ? 1.5 : 1;
     this.px(x - 1, y - 1, '#5a4630', 1, 2); this.px(x + 1, y - 1, '#5a4630', 1, 2);
     this.dot(x, y - 3 * sz, 2.6 * sz, c1);
     this.px(x - 2 * sz, y - 4 * sz, c2, 2, 1); this.px(x + 0.5 * sz, y - 2 * sz, c2);
     const hx = x + face * 2 * sz, hy = y - (peck ? 3 : 6) * sz;
     this.dot(hx, hy, 1.7 * sz, c1);
-    this.px(hx + face * 1.5 * sz, hy, dark && sp.id === 'moorhen' ? '#e8485a' : '#3a3028', Math.ceil(sz), 1);
+    this.px(hx + face * 1.5 * sz, hy, RED_BILLED_CHICKS.includes(sp.id) ? '#e8485a' : '#3a3028', Math.ceil(sz), 1);
     this.px(hx, hy - 1, '#ffffff');
   }
 
@@ -16797,6 +17379,11 @@ class NestCam {
         break;
       }
       case 'chicks': {
+        if (ctype === 'prec' && scene === 'box') {
+          // ducklings that hatch in a tree hole or a box jump out the day after hatching: only some down is left
+          for (const [dx, dy] of [[-9, 0], [-4, 1], [2, 0], [7, 1], [11, 0]]) { this.px(cx + dx, hy + dy, '#e8e4dc', 2, 1); this.px(cx + dx + 1, hy + dy - 1, '#c8c4bc'); }
+          break;
+        }
         if (ctype === 'prec') {
           // precocial chicks run about near the nest; a parent keeps watch
           const k = Math.min(5, n.ch || 3);
@@ -17036,8 +17623,106 @@ const FestivalView = {
   },
 };
 
+// ---- js/client/storage.js ----
+// Where valleys are kept: their saves and diaries, and the player's profile — in this browser, or online in
+// the player's Google account (see js/net/cloud.js).
+
+const Saves = {
+  key(i) { return 'nested.save.' + i; },
+  load(i) {
+    if (Cloud.enabled) return Cloud.load(i);
+    try { const s = localStorage.getItem(this.key(i)); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+  },
+  save(i, data) {
+    if (Cloud.enabled) return Cloud.save(i, data);
+    try { localStorage.setItem(this.key(i), JSON.stringify(data)); return true; }
+    catch (e) { console.warn('save failed', e); return false; }
+  },
+  remove(i) {
+    if (Cloud.enabled) { Cloud.remove(i); return; }
+    try { localStorage.removeItem(this.key(i)); } catch (e) { /* ignore */ }
+  },
+  // the diary (every message of a valley) is kept with its save slot
+  loadDiary(i) {
+    if (Cloud.enabled) return Cloud.loadDiary(i);
+    try { return JSON.parse(localStorage.getItem('nested.diary.' + i) || '[]') || []; } catch (e) { return []; }
+  },
+  saveDiary(i, diary) {
+    if (Cloud.enabled) { Cloud.saveDiary(i, diary); return; }
+    try { localStorage.setItem('nested.diary.' + i, JSON.stringify(diary)); } catch (e) { /* ignore */ }
+  },
+  // A valley as a file: a backup, or a way to take it to another computer (or online)
+  exportFile(i) {
+    const save = this.load(i);
+    if (!save) return;
+    const file = JSON.stringify({ nested: 'valley', v: 1, token: Profile.token(), save, diary: this.loadDiary(i) });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([file], { type: 'application/json' }));
+    a.download = 'nested-' + (String(save.name || '').replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'valley') + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  },
+  importFile(i, done) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.onchange = () => {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      f.text().then((text) => {
+        const file = JSON.parse(text);
+        const save = file && file.nested === 'valley' ? file.save : file;
+        if (!save || typeof save.tiles !== 'string' || !Array.isArray(save.objs) || !save.time) throw new Error('not a valley');
+        World.fromSave(JSON.parse(JSON.stringify(save))); // throws if this game can't open it
+        // whoever exported it carries on as themselves here (players are known by browser, or by account online)
+        const me = Profile.token();
+        if (file.token && file.token !== me && save.players && save.players[file.token]) {
+          save.players[me] = save.players[file.token];
+          delete save.players[file.token];
+        }
+        save.savedAt = Date.now();
+        this.save(i, save);
+        this.saveDiary(i, Array.isArray(file.diary) ? file.diary.slice(-150) : []);
+        G.toast('Imported "' + save.name + '".', 'star');
+        if (done) done();
+      }).catch((e) => { console.warn(e); G.toast('That file isn\'t a Nested valley.', 'no'); });
+    };
+    input.click();
+  },
+  meta(i) {
+    const d = this.load(i);
+    if (!d) return null;
+    let n = 0;
+    for (const k in d.journal) if (d.journal[k].n > 0) n++;
+    return { name: d.name, date: SEASON_NAMES[d.time.season] + ' ' + d.time.day + ', Year ' + d.time.year, species: n };
+  },
+};
+
+const Profile = {
+  get() {
+    if (Cloud.enabled) return Cloud.profile;
+    try { const p = JSON.parse(localStorage.getItem('nested.profile') || 'null'); if (p) return p; } catch (e) { /* ignore */ }
+    return null;
+  },
+  set(p) {
+    if (Cloud.enabled) { Cloud.setProfile(p); return; }
+    try { localStorage.setItem('nested.profile', JSON.stringify(p)); } catch (e) { /* ignore */ }
+  },
+  token() {
+    if (Cloud.enabled) return Cloud.token;
+    let t = null;
+    try { t = localStorage.getItem('nested.token'); } catch (e) { /* ignore */ }
+    if (!t) { t = makeToken(); try { localStorage.setItem('nested.token', t); } catch (e) { /* ignore */ } }
+    return t;
+  },
+};
+
 // ---- js/client/screens.js ----
-// Modal screens. Each has draw(ui, dt). `pause: true` pauses time in solo play.
+// Modal screens. Each has draw(ui, dt); `pause: true` pauses time in solo play. This file has what every screen
+// uses and the menus (title, save slots, your character, joining, help, settings, pause); the other screens are
+// in journal.js, shop.js, nestscreens.js, messages.js and mapscreen.js.
 
 function centered(view, w, h) {
   w = Math.min(w, view.w - 6); h = Math.min(h, view.h - 6);
@@ -17169,99 +17854,6 @@ class TitleScreen {
 }
 
 // ===================================================================== save slots
-// Saves live in this browser - or, online, in the player's Google account (see js/net/cloud.js).
-const Saves = {
-  key(i) { return 'nested.save.' + i; },
-  load(i) {
-    if (Cloud.enabled) return Cloud.load(i);
-    try { const s = localStorage.getItem(this.key(i)); return s ? JSON.parse(s) : null; } catch (e) { return null; }
-  },
-  save(i, data) {
-    if (Cloud.enabled) return Cloud.save(i, data);
-    try { localStorage.setItem(this.key(i), JSON.stringify(data)); return true; }
-    catch (e) { console.warn('save failed', e); return false; }
-  },
-  remove(i) {
-    if (Cloud.enabled) { Cloud.remove(i); return; }
-    try { localStorage.removeItem(this.key(i)); } catch (e) { /* ignore */ }
-  },
-  // the diary (every message of a valley) is kept with its save slot
-  loadDiary(i) {
-    if (Cloud.enabled) return Cloud.loadDiary(i);
-    try { return JSON.parse(localStorage.getItem('nested.diary.' + i) || '[]') || []; } catch (e) { return []; }
-  },
-  saveDiary(i, diary) {
-    if (Cloud.enabled) { Cloud.saveDiary(i, diary); return; }
-    try { localStorage.setItem('nested.diary.' + i, JSON.stringify(diary)); } catch (e) { /* ignore */ }
-  },
-  // A valley as a file: a backup, or a way to take it to another computer (or online)
-  exportFile(i) {
-    const save = this.load(i);
-    if (!save) return;
-    const file = JSON.stringify({ nested: 'valley', v: 1, token: Profile.token(), save, diary: this.loadDiary(i) });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([file], { type: 'application/json' }));
-    a.download = 'nested-' + (String(save.name || '').replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'valley') + '.json';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  },
-  importFile(i, done) {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json,application/json';
-    input.onchange = () => {
-      const f = input.files && input.files[0];
-      if (!f) return;
-      f.text().then((text) => {
-        const file = JSON.parse(text);
-        const save = file && file.nested === 'valley' ? file.save : file;
-        if (!save || typeof save.tiles !== 'string' || !Array.isArray(save.objs) || !save.time) throw new Error('not a valley');
-        World.fromSave(JSON.parse(JSON.stringify(save))); // throws if this game can't open it
-        // whoever exported it carries on as themselves here (players are known by browser, or by account online)
-        const me = Profile.token();
-        if (file.token && file.token !== me && save.players && save.players[file.token]) {
-          save.players[me] = save.players[file.token];
-          delete save.players[file.token];
-        }
-        save.savedAt = Date.now();
-        this.save(i, save);
-        this.saveDiary(i, Array.isArray(file.diary) ? file.diary.slice(-150) : []);
-        G.toast('Imported "' + save.name + '".', 'star');
-        if (done) done();
-      }).catch((e) => { console.warn(e); G.toast('That file isn\'t a Nested valley.', 'no'); });
-    };
-    input.click();
-  },
-  meta(i) {
-    const d = this.load(i);
-    if (!d) return null;
-    let n = 0;
-    for (const k in d.journal) if (d.journal[k].n > 0) n++;
-    return { name: d.name, date: SEASON_NAMES[d.time.season] + ' ' + d.time.day + ', Year ' + d.time.year, species: n };
-  },
-};
-
-const Profile = {
-  get() {
-    if (Cloud.enabled) return Cloud.profile;
-    try { const p = JSON.parse(localStorage.getItem('nested.profile') || 'null'); if (p) return p; } catch (e) { /* ignore */ }
-    return null;
-  },
-  set(p) {
-    if (Cloud.enabled) { Cloud.setProfile(p); return; }
-    try { localStorage.setItem('nested.profile', JSON.stringify(p)); } catch (e) { /* ignore */ }
-  },
-  token() {
-    if (Cloud.enabled) return Cloud.token;
-    let t = null;
-    try { t = localStorage.getItem('nested.token'); } catch (e) { /* ignore */ }
-    if (!t) { t = makeToken(); try { localStorage.setItem('nested.token', t); } catch (e) { /* ignore */ } }
-    return t;
-  },
-};
-
 class SlotScreen {
   constructor(mode) { this.mode = mode; this.refresh(); this.defaultFocus = this.metas[0] ? 'sl:play0' : 'sl:new0'; }
   refresh() { this.metas = [1, 2, 3].map((i) => Saves.meta(i)); this.ver = Cloud.ver; }
@@ -17526,7 +18118,7 @@ class SettingsScreen {
   draw(ui) {
     const fr = windowFrame(ui, 'st', 230, 216, { title: 'Settings', onClose: () => Audio2.savePrefs() });
     if (!fr) return;
-    const [x, y, w, h] = fr;
+    const [x, y, w] = fr;
     let cy = y + 26;
     const row = (label, key) => {
       ui.text(label, x + 14, cy + 3, UI_COL.inkSoft);
@@ -17607,6 +18199,10 @@ class PauseScreen {
   }
 }
 
+// ---- js/client/journal.js ----
+// The journal: the birds (each one's nest, clues, facts and the pair), the clues, materials, quests,
+// progress, the valley and the diary.
+
 // ===================================================================== journal
 class JournalScreen {
   constructor(tab, sp) {
@@ -17618,8 +18214,7 @@ class JournalScreen {
     this.clueScroll = 0;
     Audio2.sfx('page');
   }
-  draw(ui, dt) {
-    const S = G.state;
+  draw(ui) {
     const fr = windowFrame(ui, 'jt', 460, 264, { tabs: true, key: 'journal' });
     if (!fr) return;
     const [x, y, w, h] = fr;
@@ -17672,8 +18267,9 @@ class JournalScreen {
 
   drawBirds(ui, x, y, w, h) {
     const S = G.state;
-    // as many columns as needed to fit every bird; smaller cells once there are lots of them
-    const gh = h - 40;
+    // as many columns as needed to fit every bird; smaller cells once there are lots of them. The grid gets the
+    // whole height below the top line, so that the detail panel beside it stays wide.
+    const gh = h - 16;
     let cell = 24, rowsFit = Math.max(1, Math.floor(gh / (cell + 1)));
     let cols = Math.max(4, Math.ceil(SPECIES.length / rowsFit));
     if (cols > 7) { cell = 20; rowsFit = Math.max(1, Math.floor(gh / (cell + 1))); cols = Math.max(4, Math.ceil(SPECIES.length / rowsFit)); }
@@ -17691,7 +18287,9 @@ class JournalScreen {
     const gw = cols * (cell + 1) - 1;
     this.filter = this.filter || 0;
     const fcount = SPECIES.filter((sp) => FILTERS[this.filter][1](sp, S.journal[sp.id])).length;
-    if (ui.button('jbf', 'Show: ' + FILTERS[this.filter][0] + ' (' + fcount + ')', x, y, gw, 13, { tip: 'Click to switch: all · need clues · ready to build · nested · here today' })) {
+    // the top line: the filter, and how many species have nested so far
+    const bw = Math.min(gw, 124);
+    if (ui.button('jbf', 'Show: ' + FILTERS[this.filter][0] + ' (' + fcount + ')', x, y, bw, 13, { tip: 'Click to switch: all · need clues · ready to build · nested · here today' })) {
       this.filter = (this.filter + 1) % FILTERS.length;
       Audio2.sfx('tick');
     }
@@ -17712,8 +18310,8 @@ class JournalScreen {
       if (st.clicked || (st.focused && this.sel !== sp.id)) { if (this.sel !== sp.id) { this.sel = sp.id; this.sub = -1; Audio2.sfx('tick'); } }
     });
     const n = nestedCount(S);
-    ui.text(n + '/' + SPECIES.length + ' nested', x, y + h - 22, UI_COL.inkSoft);
-    ui.bar(x, y + h - 12, gw, 6, n / SPECIES.length, '#e8b830');
+    ui.text(n + '/' + SPECIES.length + ' nested', x + bw + 6, y + 1, UI_COL.inkSoft);
+    ui.bar(x + bw + 6, y + 10, gw - bw - 6, 3, n / SPECIES.length, '#e8b830');
     // detail
     const dx = x + cols * (cell + 1) + 8, dw = w - (dx - x);
     this.drawDetail(ui, SPECIES_BY_ID[this.sel], dx, y, dw, h);
@@ -17782,7 +18380,7 @@ class JournalScreen {
       cy += 3;
       if (j.h < 3) { ui.wrap('One more clue reveals the nest materials.', cx, cy, cw, UI_COL.inkSoft); return; }
       if (sp.site === 'parasite') {
-        cy += ui.wrap('Needs: a Reed Warbler nest with fresh eggs, after Reed Warblers have raised a brood in the valley.', cx, cy, cw, UI_COL.ink);
+        ui.wrap('Needs: a Reed Warbler nest with fresh eggs, after Reed Warblers have raised a brood in the valley.', cx, cy, cw, UI_COL.ink);
         return;
       }
       ui.text('Materials:', cx, cy, UI_COL.inkSoft);
@@ -17852,8 +18450,9 @@ class JournalScreen {
     if (sx.look === 'alike') {
       // one portrait does for both; the note says what (little) tells them apart
       portrait(x, 'both', sexVariant(sp.id, 'm'));
-      const th = ui.wrapHeight(sx.same || '', w - PW - 6, 9);
-      ui.wrap(sx.same || '', x + PW + 6, y + 2, w - PW - 6, UI_COL.ink, 9);
+      const same = sx.same || SEX_LOOK_LABEL.alike + '.';
+      const th = ui.wrapHeight(same, w - PW - 6, 9);
+      ui.wrap(same, x + PW + 6, y + 2, w - PW - 6, UI_COL.ink, 9);
       cy += Math.max(PH + 4, th + 6);
     } else {
       portrait(x, 'm', sexVariant(sp.id, 'm'));
@@ -18038,8 +18637,8 @@ class JournalScreen {
     const ut = unlockedTier(S);
     const next = TIER_UNLOCK[ut + 1];
     ui.text(next != null ? 'New birds arrive when ' + (next === 1 ? 'your first species has' : next + ' species have') + ' nested.' : 'Every bird of the valley has been reported!', x + 4, y + 58, UI_COL.inkSoft);
-    const st = S.stats || {};
-    ui.text('Broods fledged: ' + (st.fledged || 0) + '   Nests built: ' + (st.built || 0) + '   Days: ' + (st.days || 1), x + 4, y + 70, UI_COL.inkSoft);
+    const stats = S.stats || {};
+    ui.text('Broods fledged: ' + (stats.fledged || 0) + '   Nests built: ' + (stats.built || 0) + '   Days: ' + (stats.days || 1), x + 4, y + 70, UI_COL.inkSoft);
     // rare visitors: a little collection of its own
     const rx = x + w - 150, seen = S.rareLog || {};
     const ry = y + 16;
@@ -18092,6 +18691,9 @@ function finderText(sp, f) {
   if (f.best) return 'No spot is ready yet. The closest (yellow arrow) still needs: ' + f.best.missing.join('; ') + '.';
   return 'There is no "' + SITES[sp.site].label.toLowerCase() + '" in the valley yet — ' + SITES[sp.site].detail.charAt(0).toLowerCase() + SITES[sp.site].detail.slice(1);
 }
+
+// ---- js/client/shop.js ----
+// The bag, Basil's shop and the workbench.
 
 // ===================================================================== bag
 class BagScreen {
@@ -18239,11 +18841,14 @@ class CraftScreen {
       if (users.length) cy += ui.wrap('Used by: ' + users.map((s) => s.name).join(', '), dx + 6, cy, dw - 12, UI_COL.blue);
     }
     const locked = r.lvl && (S.prog.lvl || 1) < r.lvl;
-    if (locked) cy += ui.wrap('Unlocks at birder rank ' + r.lvl + ' (' + RANKS[r.lvl - 1] + ').', dx + 6, cy, dw - 12, '#a8761a');
+    if (locked) ui.wrap('Unlocks at birder rank ' + r.lvl + ' (' + RANKS[r.lvl - 1] + ').', dx + 6, cy, dw - 12, '#a8761a');
     const can = !locked && Object.keys(r.mats).every((k) => (S.mats[k] || 0) >= r.mats[k]);
     if (ui.button('cf:go', 'Craft', dx + 6, ly + h - 50, dw - 12, 15, { disabled: !can, icon: SPR.ui('hammer') })) { G.autoSelect = r.id; G.send({ t: 'act', a: 'craft', r: r.id }); }
   }
 }
+
+// ---- js/client/nestscreens.js ----
+// Choosing a bird for a nest site, and a nest's own window with the nest cam (js/client/nestcam.js).
 
 // ===================================================================== nest site
 class SiteScreen {
@@ -18268,12 +18873,15 @@ class SiteScreen {
         cy += 17;
       }
     }
-    const full = h0 && nests.length >= hostSlots(h0);
+    const full = h0 && activeNests(S, h0.id).length >= hostSlots(h0);
+    // building here clears an old nest away first
+    const tileNest = this.host.tile ? S.objs.get(S.occ[tIdx(this.host.tile[0], this.host.tile[1])]) : null;
+    const clearsOld = h0 ? nests.length >= hostSlots(h0) : isOldNest(tileNest);
     // candidate species
     const cands = SPECIES.filter((s) => sites.includes(s.site) && S.journal[s.id].h >= 2 && s.site !== 'parasite');
     const unknownCount = SPECIES.filter((s) => sites.includes(s.site) && S.journal[s.id].h < 2).length;
     if (!sites.length) {
-      cy += ui.wrap(siteHint(h0, target), x + 10, cy + 2, w - 20, UI_COL.inkSoft) + 6;
+      cy += ui.wrap(siteHint(h0), x + 10, cy + 2, w - 20, UI_COL.inkSoft) + 6;
     } else if (full) {
       ui.text('There\'s no room for another nest here.', x + 10, cy + 2, UI_COL.inkSoft);
       cy += 14;
@@ -18319,6 +18927,7 @@ class SiteScreen {
         const label = sp.id === 'wren' ? 'Build cock nest' : Object.keys(sp.mats).length ? 'Build nest' : 'Prepare site';
         const by = y + h - 28;
         if (!ev.ok) ui.wrap('Birds won\'t settle until everything is ✓ — but you can build now.', dx + 6, by - 20, dw - 12, UI_COL.muted, LINE_H, 2);
+        else if (clearsOld) ui.wrap('The old nest here is cleaned out first.', dx + 6, by - 11, dw - 12, UI_COL.muted, LINE_H, 1);
         if (ui.button('si:build', label, dx + 6, by, dw - 12, 15, { disabled: !enough, icon: SPR.ui('nest'), tip: enough ? '' : 'Not enough materials in the pouch.' })) {
           const msg = { t: 'act', a: 'nest', sp: sp.id };
           if (this.host.tile) { msg.x = this.host.tile[0]; msg.y = this.host.tile[1]; } else msg.host = h0.id;
@@ -18347,7 +18956,7 @@ function hostName(o) {
   return o.kind;
 }
 
-function siteHint(o, target) {
+function siteHint(o) {
   if (!o) return 'Ground-nesting birds are fussy: long grass by water, long grass far from trees, or bare gravel at the water\'s edge.';
   if ((o.type === 'tree' || o.type === 'shrub') && o.st < 2) return 'It\'s still growing. Birds only nest in fully grown trees and shrubs — sleep a few nights and come back.';
   if (o.type === 'plant' && o.kind === 'reed') return o.st < 2 ? 'These reeds are still growing.' : 'A single clump isn\'t enough — plant more reeds or cattails close together (6 within 2 tiles) for a dense reed bed.';
@@ -18416,7 +19025,9 @@ class NestScreen {
     } else if (n.st === 'fledged') {
       say('The young have left the nest! The family stays nearby today.');
     } else if (n.st === 'old') {
-      say(sp.reuse ? 'An old nest. ' + sp.name + 's often reuse their nests — a pair may return in the breeding season.' : 'An old, empty nest. Clean it out so birds can build afresh (it also removes fleas and mites).');
+      say(sp.reuse ? 'An old nest. ' + sp.name + 's often reuse their nests — a pair may return in the breeding season.'
+        : inNestBox(S, n) ? 'An old nest in a nest box. Clean the box out (the action key does it) to get rid of fleas and mites — or just build a new nest: that cleans it out first.'
+          : 'An old, empty nest. No need to tidy it away: it falls apart by itself within a few days, and a new nest can be built here at any time.');
     }
     // a fact under the cam
     if (j.h > 0) ui.wrap('Did you know? ' + sp.facts[this.fact % (j.n > 0 ? 4 : 2)], camX, camY + CAM_H * 2 + 6, CAM_W * 2, UI_COL.inkSoft, LINE_H, Math.max(1, Math.floor((bottom - camY - CAM_H * 2 - 4) / LINE_H)));
@@ -18433,6 +19044,10 @@ class NestScreen {
     }
   }
 }
+
+// ---- js/client/messages.js ----
+// Screens that tell you something: villagers talking, a new rank, the notice board, landmarks, letters,
+// a clue found, the morning summary, and going to sleep.
 
 // ===================================================================== dialogue
 class DialogueScreen {
@@ -18604,7 +19219,6 @@ class ClueScreen {
   constructor(sp, i, src) { this.sp = sp; this.i = i; this.src = src; this.pause = true; this.t = 0; this.defaultFocus = 'cl:ok'; Audio2.sfx('clue'); }
   draw(ui, dt) {
     this.t += dt;
-    const S = G.state;
     const sp = SPECIES_BY_ID[this.sp];
     const [x, y, w, h] = centered(ui.view, 300, 150);
     ui.panel('note', x, y, w, h);
@@ -18662,10 +19276,28 @@ class DayScreen {
   }
 }
 
+// ===================================================================== sleeping
+class SleepScreen {
+  constructor() { this.pause = false; this.t = 0; }
+  draw(ui, dt) {
+    this.t += dt;
+    const S = G.state, v = ui.view;
+    ui.rect(0, 0, v.w, v.h, 'rgba(10,10,30,0.7)');
+    const [x, y, w, h] = centered(v, 220, 60);
+    ui.panel('dark', x, y, w, h);
+    ui.text('Zzz… waiting for everyone to sleep', x + w / 2, y + 10, UI_COL.paper, { align: 'center' });
+    ui.text((S.sleepN || 1) + ' of ' + (S.sleepTotal || 1) + ' asleep', x + w / 2, y + 22, '#c8c0e0', { align: 'center' });
+    if (ui.button('slp:c', 'Get up', x + w / 2 - 35, y + h - 20, 70, 14) || wantClose()) { G.send({ t: 'act', a: 'sleep', v: false }); G.closeModal(); }
+  }
+}
+
+// ---- js/client/mapscreen.js ----
+// The map of the valley.
+
 // ===================================================================== map
 class MapScreen {
   constructor() { this.pause = false; this.cv = null; this.season = -1; }
-  draw(ui, dt) {
+  draw(ui) {
     const S = G.state, v = ui.view;
     if (!this.cv || this.season !== S.time.season || S.mapDirty) this.build();
     // the legend goes below the map, or beside it when that lets the map be drawn bigger
@@ -18705,7 +19337,7 @@ class MapScreen {
       ui.g.strokeRect(Math.round(cx - r), Math.round(cy - r), Math.round(r * 2), Math.round(r * 2));
       ui.text('?', cx - 1, cy - 4, '#ffffff', { outline: UI_COL.blue });
     }
-    for (const k in NPCS) { const n = npcPos(k, S.clock()); if (!n.away) ui.rect(x + n.x * sc - 1, y + n.y * sc - 2, 3, 3, '#c070d8'); }
+    for (const [, n] of npcsAbout(S.clock())) ui.rect(x + n.x * sc - 1, y + n.y * sc - 2, 3, 3, '#c070d8');
     for (const o of S.objs.values()) if (o.type === 'landmark' && S.found && S.found[o.kind] != null) ui.icon(SPR.ui('star'), x + o.x * sc - 4, y + o.y * sc - 4, 0.5);
     for (const p of S.players.values()) {
       const [px, py] = P(p.x, p.y);
@@ -18756,14 +19388,14 @@ class MapScreen {
     if (side) {
       const lx = x + mw + 8;
       let ly = y + 2;
-      for (const [c, t] of keys) { swatch(c, lx, ly); ui.text(t, lx + 9, ly, UI_COL.cream); ly += 11; }
+      for (const [c, name] of keys) { swatch(c, lx, ly); ui.text(name, lx + 9, ly, UI_COL.cream); ly += 11; }
       ly += 6;
       ly += ui.wrap('Click the map to drop a pin.', lx, ly, SIDE - 10, '#e8d8b8') + 3;
       ly += ui.wrap('Click a blue point to travel there.', lx, ly, SIDE - 10, '#e8d8b8') + 6;
       if (hasGuide && ui.button('mp:clr', 'Clear guide', lx, ly, 70, 14)) { G.pin = null; G.finder = null; G.guideQuest = null; }
     } else {
       let lx = x;
-      for (const [c, t] of keys) { swatch(c, lx, y + mh + 1); ui.text(t, lx + 8, y + mh + 1, UI_COL.cream); lx += 14 + ui.font.measure(t); }
+      for (const [c, name] of keys) { swatch(c, lx, y + mh + 1); ui.text(name, lx + 8, y + mh + 1, UI_COL.cream); lx += 14 + ui.font.measure(name); }
       ui.text('Click: pin  ·  click a blue point: travel', x, y + mh + 11, '#e8d8b8');
       if (hasGuide && ui.button('mp:clr', 'Clear guide', x + mw - 62, y + mh + 2, 62, 14)) { G.pin = null; G.finder = null; G.guideQuest = null; }
     }
@@ -18790,28 +19422,13 @@ class MapScreen {
   }
 }
 
-// ===================================================================== sleeping
-class SleepScreen {
-  constructor() { this.pause = false; this.t = 0; }
-  draw(ui, dt) {
-    this.t += dt;
-    const S = G.state, v = ui.view;
-    ui.rect(0, 0, v.w, v.h, 'rgba(10,10,30,0.7)');
-    const [x, y, w, h] = centered(v, 220, 60);
-    ui.panel('dark', x, y, w, h);
-    ui.text('Zzz… waiting for everyone to sleep', x + w / 2, y + 10, UI_COL.paper, { align: 'center' });
-    ui.text((S.sleepN || 1) + ' of ' + (S.sleepTotal || 1) + ' asleep', x + w / 2, y + 22, '#c8c0e0', { align: 'center' });
-    if (ui.button('slp:c', 'Get up', x + w / 2 - 35, y + h - 20, 70, 14) || wantClose()) { G.send({ t: 'act', a: 'sleep', v: false }); G.closeModal(); }
-  }
-}
-
 // ---- js/client/hud.js ----
 // Heads-up display: clock & coins, objective tracker, hotbar, prompts, toasts, chat, touch buttons.
 
 const HUD = {
   itemNameT: 0, lastSel: -1,
 
-  draw(ui, game, dt) {
+  draw(ui, game) {
     const S = game.state, v = ui.view, me = game.me;
     if (!S || !me) return;
     // The panels below change rarely (a new game minute, coins, the bag, a quest update…), so they're
@@ -19480,7 +20097,7 @@ class Game {
   }
   onLore(kind, first) { this.openModal(new LoreScreen(kind, first)); }
   // a small "+XP" float: feedback without fuss
-  onXP(n, why) {
+  onXP(n) {
     const me = this.me;
     if (me && n > 0) this.fx.text('+' + n + ' XP', me.x, me.y - 34, '#9ae07a');
   }
@@ -19613,11 +20230,9 @@ class Game {
     const mb = S.first('building', 'mailbox');
     if (mb && step !== 'mail' && S.mail.some((m) => !m.read)) out.push([mb.x * TS + 8, mb.y * TS - 14]);
     // villagers with a request ('!') or waiting for you to come back ('?')
-    for (const k in NPCS) {
+    for (const [k, n] of npcsAbout(S.clock())) {
       const nq = npcQuest(S, k);
-      if (!nq || nq.state === 'active') continue;
-      const n = npcPos(k, S.clock());
-      if (!n.away) out.push([n.x * TS, n.y * TS - (NPCS[k].kid ? 24 : 30), nq.state === 'ready' ? '?' : '!']);
+      if (nq && nq.state !== 'active') out.push([n.x * TS, n.y * TS - (NPCS[k].kid ? 24 : 30), nq.state === 'ready' ? '?' : '!']);
     }
     // deliveries waiting at their recipient, and landmarks a quest sends you to
     for (const q of QUESTS) {
@@ -19655,7 +20270,7 @@ class Game {
       this.renderer.draw(g, v, this.cam, t);
       if (dt < 25 && this.renderer.budget >= 5) this.renderer.prewarm(this.state, this.cam, v, 4);
       this.ui.lock = !!this.modal;
-      HUD.draw(this.ui, this, dt);
+      HUD.draw(this.ui, this);
       this.ui.lock = false;
     } else if (this.mode === 'play') {
       g.fillStyle = '#1d1a2b'; g.fillRect(0, 0, v.w, v.h);
@@ -19756,7 +20371,7 @@ class Game {
     }
     // ---- movement
     const canMove = free && !this.chatOpen && !me.sleep;
-    let [mx, my] = canMove ? Input.move() : [0, 0];
+    const [mx, my] = canMove ? Input.move() : [0, 0];
     if (this.observe && (mx || my)) this.cancelObserve();
     if (mx || my) {
       // hold Shift (or a trigger) to run; with "always run" on, holding it walks instead
@@ -19863,7 +20478,8 @@ class Game {
       const first = sx && !(seen & (sx === 'm' ? 1 : 2)) ? SEXES[a.sp][sx] : null;
       if (a.ambient) {
         const sp = SPECIES_BY_ID[a.sp];
-        this.toast(sp.name + (sx ? ', ' + sexWord(sx) : '') + ' (' + sp.latin + '): ' + (first || pick(sp.facts) + ' A common bird of the valley.'), 'binoculars');
+        const kind = sp.present.includes(SUMMER) ? ' A common bird of the valley.' : ' Flocks of them come to the valley for the winter.';
+        this.toast(sp.name + (sx ? ', ' + sexWord(sx) : '') + ' (' + sp.latin + '): ' + (first || pick(sp.facts) + kind), 'binoculars');
         if (sx) this.send({ t: 'act', a: 'sexobs', sp: a.sp, sx });
         a.observed = false;
         this.observe = null;
@@ -19907,10 +20523,7 @@ class Game {
   _worldTarget(ipx, ipy, ftx, fty) {
     const S = this.state, me = this.me;
     // 2. villagers
-    const clock = S.clock();
-    for (const k in NPCS) {
-      const n = npcPos(k, clock);
-      if (n.away) continue;
+    for (const [k, n] of npcsAbout(S.clock())) {
       const nx = n.x * TS, ny = n.y * TS;
       if (dist2(nx, ny - 6, ipx, ipy) < 18 * 18 || dist2(nx, ny, me.x, me.y) < 16 * 16) {
         const t = { label: 'Talk to ' + NPCS[k].name, anchor: [nx, ny - 30], box: [nx - 8, ny - 26, nx + 7, ny], exec: () => this.send({ t: 'act', a: 'talk', npc: k }) };
@@ -19939,7 +20552,7 @@ class Game {
       for (const o of objsOnTile(S, ftx + dx, fty + dy)) {
         if (o.type === 'fence') continue;
         const [w, h] = footprint(o);
-        let x0 = o.x * TS, y0 = o.y * TS, x1 = x0 + w * TS, y1 = y0 + h * TS;
+        const x0 = o.x * TS, y0 = o.y * TS, x1 = x0 + w * TS, y1 = y0 + h * TS;
         if (o.type === 'nest' && o.host) continue;
         const cx = clamp(ipx, x0, x1), cy = clamp(ipy, y0, y1);
         let d = dist2(cx, cy, ipx, ipy);
@@ -19987,6 +20600,11 @@ class Game {
     // nests & nest sites
     if (o.type === 'nest') {
       t.label = 'View nest'; t.exec = () => this.openModal(new NestScreen(o.id));
+      if (isSpentNest(o)) {
+        // an old nest on the ground: clear it away, or build a new one in its place
+        t.label = 'Clear away the old nest'; t.exec = () => this.send({ t: 'act', a: 'cleanup' });
+        if (!o.host) { t.alt = 'Nest site'; t.altExec = () => this.openModal(new SiteScreen({ tile: [o.x, o.y] })); }
+      }
       return t;
     }
     if (o.type === 'building') {
@@ -20021,9 +20639,11 @@ class Game {
       return t;
     }
     if (isPotentialHost(o)) {
-      const nests = nestsOfHost(S, o.id);
-      if (nests.length === 1 && o.type !== 'building') { t.alt = 'View nest'; t.altExec = () => this.openModal(new NestScreen(nests[0].id)); }
-      else { t.alt = o.pl ? 'Nest site / dig up' : 'Nest site'; if (o.type === 'struct') t.alt = 'Nest site'; t.altExec = () => this.openModal(new SiteScreen({ id: o.id })); }
+      const nests = nestsOfHost(S, o.id), spent = nests.filter(isSpentNest);
+      // one nest in use: look at it; otherwise the site, where a new nest can go (an old one is cleaned out first)
+      if (nests.length === 1 && !spent.length) { t.alt = 'View nest'; t.altExec = () => this.openModal(new NestScreen(nests[0].id)); }
+      else { t.alt = o.pl && o.type !== 'struct' ? 'Nest site / dig up' : 'Nest site'; t.altExec = () => this.openModal(new SiteScreen({ id: o.id })); }
+      if (!t.exec && spent.length) { t.label = spent.length > 1 ? 'Clean out the old nests' : 'Clean out the old nest'; t.exec = () => this.send({ t: 'act', a: 'cleanup' }); }
       if (!t.exec) { t.label = t.alt; t.exec = t.altExec; }
       return t;
     }
@@ -20396,7 +21016,7 @@ const Cloud = {
   // connection). If the server still has the version it was based on, carry on from the copy.
   _recover() {
     for (let slot = 1; slot <= 3; slot++) {
-      let b = null;
+      let b;
       try { b = JSON.parse(localStorage.getItem(this._key(slot)) || 'null'); } catch (e) { b = null; }
       if (!b || !b.save) continue;
       const s = this.slots[slot];

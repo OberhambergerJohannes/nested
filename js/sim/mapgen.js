@@ -154,7 +154,6 @@ function generateMap(seed) {
   }
 
   // ---- placement helpers ----
-  let nextTmp = 1;
   function free(x, y) { return inb(x, y) && !occ[I(x, y)] && !reserved[I(x, y)]; }
   function put(o, w, h) {
     w = w || 1; h = h || 1;

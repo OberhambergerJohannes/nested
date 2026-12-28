@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Check that every species can be nested on the generated map (runs tools/speciestest.html headless)."""
-import json
 import os
+import sys
 
 from devtest import Chrome
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-import sys
 SEED = sys.argv[1] if len(sys.argv) > 1 else '1'
 with Chrome(800, 600) as c:
     p = c.page('file://' + os.path.join(HERE, 'speciestest.html') + '#' + SEED, wait=3)

@@ -10,7 +10,7 @@ function C(hex, alpha) {
   const key = alpha == null ? hex : hex + '/' + alpha;
   let v = _colCache.get(key);
   if (v !== undefined) return v;
-  let r = 0, g = 0, b = 0, a = 255;
+  let r, g, b, a = 255;
   if (hex.length === 4) {
     r = parseInt(hex[1] + hex[1], 16); g = parseInt(hex[2] + hex[2], 16); b = parseInt(hex[3] + hex[3], 16);
   } else {

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 
 // A fingerprint of how the game writes a save (World.serialize), to notice when the save format changes
 export function saveFormat(worldSource) {
-  const m = worldSource.match(/\n  serialize\(\) \{[\s\S]*?\n  \}\n/);
+  const m = worldSource.match(/\n {2}serialize\(\) \{[\s\S]*?\n {2}\}\n/);
   return m ? crypto.createHash('sha256').update(m[0].replace(/\s+/g, ' ')).digest('hex').slice(0, 12) : null;
 }
 

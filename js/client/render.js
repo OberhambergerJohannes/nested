@@ -474,10 +474,7 @@ class Renderer {
       const e = this._e(p.y, spr.img, Math.round(p.x) - spr.ax, Math.round(p.y) - spr.ay);
       e.sh = 6; e.sx = p.x; e.sy = p.y;
     }
-    const clock = S.clock();
-    for (const k in NPCS) {
-      const n = npcPos(k, clock);
-      if (n.away) continue;
+    for (const [k, n] of npcsAbout(S.clock())) {
       const nx = n.x * TS, ny = n.y * TS;
       if (nx < cx0 - 40 || nx > cx0 + view.w + 40 || ny < cy0 - 20 || ny > cy0 + view.h + 50) continue;
       const step = Math.floor((now + k.length * 97) / 150) % 4;
@@ -856,11 +853,7 @@ class Renderer {
     if (nightF > 0.15) {
       const fixed = this._lightSources(S);
       for (let k = 0; k < fixed.length; k += 3) add(fixed[k] - cx0, fixed[k + 1] - cy0, fixed[k + 2]);
-      for (const k in NPCS) {
-        if (NPC_LOOKS[k].prop !== 'lantern') continue;
-        const n = npcPos(k, m);
-        if (!n.away) add(n.x * TS - cx0, n.y * TS - 12 - cy0, 30);
-      }
+      for (const [k, n] of npcsAbout(m)) if (NPC_LOOKS[k].prop === 'lantern') add(n.x * TS - cx0, n.y * TS - 12 - cy0, 30);
       for (const p of S.players.values()) if (!p.sleep) add(p.x - cx0, p.y - 12 - cy0, 32);
       FestivalView.lights(S, m, now, (x, y, r) => add(x - cx0, y - cy0, r));
     }
@@ -903,7 +896,7 @@ class Renderer {
     for (let k = 0; k < lights.length; k += 3) { const r = lights[k + 2] + 2; mark(lights[k] - r, lights[k + 1] - r, lights[k] + r, lights[k + 1] + r); }
     if (flies) for (const f of this.fireflies) if (f.on) mark(f.sx - 8, f.sy - 8, f.sx + 8, f.sy + 8);
     g.fillStyle = 'rgb(' + col.join(',') + ')';
-    if (anyLit) g.save(), g.beginPath();
+    if (anyLit) { g.save(); g.beginPath(); }
     for (let cy = 0; cy < ncy; cy++) {
       for (let cx = 0; cx < ncx;) {
         const on = lit[cy * ncx + cx];

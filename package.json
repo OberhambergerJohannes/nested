@@ -1,7 +1,7 @@
 {
   "name": "nested-tests",
   "private": true,
-  "description": "Automated tests for Nested. The game itself needs no installation; this is only for the tests.",
+  "description": "Automated tests and the linter for Nested. The game itself needs no installation; this is only for the tests.",
   "engines": {
     "node": ">=22"
   },
@@ -10,9 +10,14 @@
     "test:quick": "node --test --test-reporter=spec \"tests/quick/*.test.mjs\"",
     "test:browser": "node --test --test-reporter=spec --test-concurrency=2 \"tests/browser/*.test.mjs\"",
     "test:servers": "node --test --test-reporter=spec --test-concurrency=1 \"tests/servers/*.test.mjs\"",
+    "lint": "eslint .",
     "setup": "npm install && npm install --prefix cloud"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "espree": "^11.2.0",
+    "globals": "^17.15.1",
     "puppeteer-core": "^26.3.0"
   }
 }

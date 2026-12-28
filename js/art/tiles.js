@@ -317,7 +317,7 @@ const FRINGE = [];
     for (let v = 0; v < 4; v++) {
       const m = new Uint8Array(TS * TS);
       for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
-        let inside = false;
+        let inside;
         const nz = (t) => valueNoise(t * 0.55 + v * 7.3, d * 3.1, 4242);
         if (d < 4) {
           const along = d === 0 || d === 2 ? x : y;

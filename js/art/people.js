@@ -217,9 +217,10 @@ function genPerson(o, dir, frame) {
       armDown(2, ly, 'L'); armDown(12, ry, 'R');
       if (d === 0) hold(13, ry + armLen + 1);
     }
+  } else if (act) {
+    rect(8, 12, 5, 2, sleeve.d); rect(8, 12, 5, 1, sleeve.m); rect(13, 11, 2, 2, S.m);
   } else {
-    if (act) { rect(8, 12, 5, 2, sleeve.d); rect(8, 12, 5, 1, sleeve.m); rect(13, 11, 2, 2, S.m); }
-    else { const sw = walk * 2; armDown(7 + sw, 11, 'M'); hold(8 + sw, 11 + armLen + 1); }
+    const sw = walk * 2; armDown(7 + sw, 11, 'M'); hold(8 + sw, 11 + armLen + 1);
   }
 
   // ------------------------------------------------ head

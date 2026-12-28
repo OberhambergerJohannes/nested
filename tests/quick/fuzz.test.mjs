@@ -7,20 +7,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadSim } from '../helpers/sim.mjs';
 import { worldProblems } from '../helpers/check.mjs';
+import { rng } from '../helpers/rng.mjs';
 
 const SEEDS = process.env.FUZZ_SEED ? [+process.env.FUZZ_SEED] : [1, 2, 3, 4];
 const STEPS = +(process.env.FUZZ_STEPS || 3000);
 const TS = 16;
-
-// the test's own random numbers (the world keeps its own)
-function rng(seed) {
-  let s = seed >>> 0;
-  const r = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  r.int = (n) => Math.floor(r() * n);
-  r.pick = (a) => a[Math.floor(r() * a.length)];
-  r.chance = (p) => r() < p;
-  return r;
-}
 
 // Values that have broken servers before: wrong types, prototype keys, objects that cannot become strings
 const JUNK = [null, -1, 0, 1.5, 1e12, -1e12, '', 'x', '0', '__proto__', 'constructor', 'toString', 'hasOwnProperty',

@@ -84,7 +84,7 @@ async function callback(request, env, url) {
     console.error('token exchange failed', res.status, await res.text());
     return page('Sign-in didn\'t work', '<p>Google didn\'t accept the sign-in. <a href="/auth/login">Try again</a>.</p>', 502);
   }
-  let claims = null;
+  let claims;
   try { claims = JSON.parse(dec.decode(unb64url(String((await res.json()).id_token).split('.')[1]))); } catch (e) { claims = null; }
   // The ID token came straight from Google's token endpoint over TLS, so its signature doesn't need
   // checking (OpenID Connect Core 1.0, section 3.1.3.7); its claims still do.
@@ -204,7 +204,7 @@ async function api(request, env, url, session) {
   if (url.pathname === '/api/profile' && request.method === 'PUT') {
     const text = await request.text();
     if (text.length > MAX_PROFILE) return json({ error: 'Too big.' }, 413);
-    let p = null;
+    let p;
     try { p = cleanProfile(JSON.parse(text)); } catch (e) { p = null; }
     if (!p) return json({ error: 'Expected {name, look}.' }, 400);
     await user.setProfile(p);

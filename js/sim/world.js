@@ -111,7 +111,7 @@ class World {
     const land = (t) => !isWaterT(t) && t !== T.CLIFF && t !== T.BRIDGE;
     for (const o of m.objs) {
       if (o.type !== 'building' && o.type !== 'landmark') continue;
-      if (Array.from(this.objs.values()).some((q) => q.type === o.type && q.kind === o.kind)) continue;
+      if (firstObj(this, o.type, o.kind)) continue;
       const b = o.type === 'building' ? BUILDINGS[o.kind] : { w: LANDMARKS[o.kind].w || 1, h: LANDMARKS[o.kind].h || 1 };
       // the plot may hold untouched wild plants and litter, but nothing players made and no nests
       const clear = new Set();
@@ -151,9 +151,7 @@ class World {
   _setupMap(m) {
     this.wild = m.wild;
     this.riverside = m.riverside;
-    this.objs = new Map();
-    this.occ = new Int32Array(MAP_W * MAP_H);
-    this.byTile = new Map();
+    idxReset(this);
   }
 
   serialize() {
@@ -332,7 +330,7 @@ class World {
       this.checkArrivals();
     }
     if (m === 11 * 60) {
-      for (const o of Array.from(this.objs.values())) if (o.type === 'web') this.removeObj(o);
+      for (const o of objsOf(this, 'web')) this.removeObj(o);
     }
     const f = festivalOn(this.time);
     if (f && m === f.gather[0]) { this.toastAll(f.name + ': the village is gathering on the green!', 'star'); this.ev('snd', 'fanfare'); }
@@ -462,6 +460,7 @@ class World {
       case 'nest': return this.actNest(p, m);
       case 'line': return this.actLine(p, m);
       case 'nclear': return this.actNestClear(p, m);
+      case 'cleanup': return this.actCleanUp(p);
       case 'pickup': return this.actPickup(p, m);
       case 'craft': return this.actCraft(p, m);
       case 'buy': return this.actBuy(p, m);
@@ -496,24 +495,7 @@ class World {
     const today = dayIdx(this.time);
     const src = [o.x * TS + 8, o.y * TS + 8];
     switch (q.op) {
-      case 'shake': {
-        if (o.type === 'tree') {
-          if (o.kind === 'apple' && o.fr > 0) { this.gainItem(p, 'apple', o.fr, src); o.fr = 0; }
-          if (o.sh !== today) {
-            o.sh = today;
-            this.gainMat(p, 'twig', o.st >= 2 ? 1 + (Math.random() < 0.5 ? 1 : 0) + (o.kind === 'oak' ? 1 : 0) : 1, src);
-            if (o.kind === 'willow' && this.time.season === SPRING && o.st >= 2) this.gainMat(p, 'fluff', 2, src);
-            if (Math.random() < 0.12) { this.gainMat(p, 'feather', 1, src); this.toast(p, 'A feather drifted down from the branches!', 'feather'); }
-          }
-          this.touch(o, ['fr', 'sh']);
-        } else {
-          o.sh = today;
-          this.gainMat(p, 'twig', 1, src);
-          this.touch(o, ['sh']);
-        }
-        this.ev('fx', 'shake', o.id, 0, 0);
-        break;
-      }
+      case 'shake': return this._shake(p, o, today, src);
       case 'pick': {
         const f = FLORA[o.kind].fruit;
         const got = this.gainItem(p, f.item, o.fr, src);
@@ -531,67 +513,90 @@ class World {
         break;
       }
       case 'moss': o.moss--; this.gainMat(p, 'moss', 1, src); this.touch(o, ['moss']); this.ev('fx', 'scrape', o.id, 0, 0); break;
-      case 'look': {
-        const l = LANDMARKS[o.kind];
-        const first = !this.found[o.kind];
-        if (first) {
-          this.found[o.kind] = today;
-          this.addCoins(LANDMARK_REWARD);
-          this.ev('found', this.found);
-          this.toastAll((p.name ? p.name + ' discovered ' : 'Discovered ') + 'the ' + l.name + '! (+' + LANDMARK_REWARD + ' coins)', 'star');
-          this.addXP(p, XP.landmark, 'landmark');
-          this.checkBadges();
-        }
-        this.evTo(p.pid, 'lore', o.kind, first);
-        for (const q of QUESTS) {
-          const st = this.side[q.id];
-          if (q.kind !== 'trip' || q.lm !== o.kind || !st || st.st !== 'on' || st.n) continue;
-          const mm = this.time.min;
-          if (q.night && mm < 21 * 60) { this.toast(p, q.title + ': come back after 9 pm, when it\'s dark.', 'moon'); continue; }
-          if (q.early && mm >= 8 * 60) { this.toast(p, q.title + ': come back before 8 in the morning.', 'sun'); continue; }
-          st.n = 1; this.ev('side', this.side);
-          this.toast(p, questMsg(q, 1), 'star');
-          this.ev('snd', 'clue');
-        }
-        break;
-      }
+      case 'look': return this._visitLandmark(p, o, today);
       case 'bark': o.bk = today; this.gainMat(p, 'bark', 2, src); this.touch(o, ['bk']); this.ev('fx', 'scrape', o.id, 0, 0); break;
       case 'lichen': o.li--; this.gainMat(p, 'lichen', 1, src); this.touch(o, ['li']); this.ev('fx', 'scrape', o.id, 0, 0); break;
       case 'rot': o.rv = today; this.gainMat(p, 'rotwood', 1, src); this.touch(o, ['rv']); this.ev('fx', 'crumble', o.id, 0, 0); break;
-      case 'collect': {
-        if (o.type === 'web') { this.removeObj(o); this.gainMat(p, 'silk', 1, src); this.ev('fx', 'silk', 0, src[0], src[1]); break; }
-        if (o.type === 'qitem') {
-          this.removeObj(o);
-          const q = QUESTS_BY_ID[o.q], st = this.side[o.q];
-          this.ev('fx', 'pickup', 0, src[0], src[1]);
-          if (!q || !st || st.st !== 'on') break;
-          st.n = (st.n || 0) + 1;
-          this.ev('side', this.side);
-          this.toastAll(q.n > 1 ? 'Found ' + QITEMS[q.item].name + ' (' + Math.min(st.n, q.n) + '/' + q.n + ')' + (st.n >= q.n ? ' — back to ' + NPCS[q.npc].name + '!' : '')
-            : 'Found ' + QITEMS[q.item].name + '! Take it back to ' + NPCS[q.npc].name + '.', 'star');
-          break;
-        }
-        if (o.type === 'puddle') {
-          o.q--;
-          this.gainMat(p, 'mud', 1, src);
-          if (o.q <= 0) this.removeObj(o); else this.touch(o, ['q']);
-          this.ev('fx', 'mud', 0, src[0], src[1]);
-          break;
-        }
-        this.removeObj(o);
-        const fg = FORAGE_GAIN[o.kind];
-        if (fg && fg.mat) this.gainMat(p, fg.mat, o.q || fg.n, src);
-        else if (fg) this.gainItem(p, fg.item, fg.n, src);
-        else if (o.kind === 'note') this.giveHint(o.sp, 'note', p);
-        else if (o.kind === 'paperbird') {
-          const fa = this._festRunning('midsummer');
-          if (fa) this.festCount(p, fa, 'pb' + o.id, 1, 'paper bird');
-          else this.toast(p, 'One of Rosie\'s paper birds. The hunt is over, but it\'s pretty!', '');
-        }
-        this.ev('fx', 'pickup', 0, src[0], src[1]);
-        break;
-      }
+      case 'collect': return this._collect(p, o, src);
     }
+  }
+
+  // Shaking a tree or a shrub: its apples, and once a day twigs (willow fluff in spring, now and then a feather)
+  _shake(p, o, today, src) {
+    if (o.type === 'tree') {
+      if (o.kind === 'apple' && o.fr > 0) { this.gainItem(p, 'apple', o.fr, src); o.fr = 0; }
+      if (o.sh !== today) {
+        o.sh = today;
+        this.gainMat(p, 'twig', o.st >= 2 ? 1 + (Math.random() < 0.5 ? 1 : 0) + (o.kind === 'oak' ? 1 : 0) : 1, src);
+        if (o.kind === 'willow' && this.time.season === SPRING && o.st >= 2) this.gainMat(p, 'fluff', 2, src);
+        if (Math.random() < 0.12) { this.gainMat(p, 'feather', 1, src); this.toast(p, 'A feather drifted down from the branches!', 'feather'); }
+      }
+      this.touch(o, ['fr', 'sh']);
+    } else {
+      o.sh = today;
+      this.gainMat(p, 'twig', 1, src);
+      this.touch(o, ['sh']);
+    }
+    this.ev('fx', 'shake', o.id, 0, 0);
+  }
+
+  // At a landmark: the first visit is a discovery, and a trip a villager asked for may end here
+  _visitLandmark(p, o, today) {
+    const l = LANDMARKS[o.kind];
+    const first = !this.found[o.kind];
+    if (first) {
+      this.found[o.kind] = today;
+      this.addCoins(LANDMARK_REWARD);
+      this.ev('found', this.found);
+      this.toastAll((p.name ? p.name + ' discovered ' : 'Discovered ') + 'the ' + l.name + '! (+' + LANDMARK_REWARD + ' coins)', 'star');
+      this.addXP(p, XP.landmark);
+      this.checkBadges();
+    }
+    this.evTo(p.pid, 'lore', o.kind, first);
+    for (const q of QUESTS) {
+      const st = this.side[q.id];
+      if (q.kind !== 'trip' || q.lm !== o.kind || !st || st.st !== 'on' || st.n) continue;
+      const mm = this.time.min;
+      if (q.night && mm < 21 * 60) { this.toast(p, q.title + ': come back after 9 pm, when it\'s dark.', 'moon'); continue; }
+      if (q.early && mm >= 8 * 60) { this.toast(p, q.title + ': come back before 8 in the morning.', 'sun'); continue; }
+      st.n = 1; this.ev('side', this.side);
+      this.toast(p, questMsg(q, 1), 'star');
+      this.ev('snd', 'clue');
+    }
+  }
+
+  // Picking up spider silk, a quest item, mud from a puddle or something foraged
+  _collect(p, o, src) {
+    if (o.type === 'web') { this.removeObj(o); this.gainMat(p, 'silk', 1, src); this.ev('fx', 'silk', 0, src[0], src[1]); return; }
+    if (o.type === 'qitem') {
+      this.removeObj(o);
+      const q = QUESTS_BY_ID[o.q], st = this.side[o.q];
+      this.ev('fx', 'pickup', 0, src[0], src[1]);
+      if (!q || !st || st.st !== 'on') return;
+      st.n = (st.n || 0) + 1;
+      this.ev('side', this.side);
+      this.toastAll(q.n > 1 ? 'Found ' + QITEMS[q.item].name + ' (' + Math.min(st.n, q.n) + '/' + q.n + ')' + (st.n >= q.n ? ' — back to ' + NPCS[q.npc].name + '!' : '')
+        : 'Found ' + QITEMS[q.item].name + '! Take it back to ' + NPCS[q.npc].name + '.', 'star');
+      return;
+    }
+    if (o.type === 'puddle') {
+      o.q--;
+      this.gainMat(p, 'mud', 1, src);
+      if (o.q <= 0) this.removeObj(o); else this.touch(o, ['q']);
+      this.ev('fx', 'mud', 0, src[0], src[1]);
+      return;
+    }
+    this.removeObj(o);
+    const fg = FORAGE_GAIN[o.kind];
+    if (fg && fg.mat) this.gainMat(p, fg.mat, o.q || fg.n, src);
+    else if (fg) this.gainItem(p, fg.item, fg.n, src);
+    else if (o.kind === 'note') this.giveHint(o.sp, 'note', p);
+    else if (o.kind === 'paperbird') {
+      const fa = this._festRunning('midsummer');
+      if (fa) this.festCount(p, fa, 'pb' + o.id, 1);
+      else this.toast(p, 'One of Rosie\'s paper birds. The hunt is over, but it\'s pretty!', '');
+    }
+    this.ev('fx', 'pickup', 0, src[0], src[1]);
   }
 
   actBrush(p, m) {
@@ -659,7 +664,7 @@ class World {
   }
 
   actNest(p, m) {
-    const sp = hasKey(SPECIES_BY_ID, m.sp) ? SPECIES_BY_ID[m.sp] : null;
+    const sp = own(SPECIES_BY_ID, m.sp);
     if (!sp || sp.site === 'parasite') return;
     if (!knownSpecies(this, sp.id)) return this.fail(p, 'You haven\'t learned this nest yet — find more clues!');
     let host = null, cx, cy, slot = 0;
@@ -667,10 +672,7 @@ class World {
       host = this.objs.get(m.host | 0);
       if (!host || !this.reachObj(p, host, 8)) return;
       if (!sitesOf(this, host).includes(sp.site)) return this.fail(p, 'This spot doesn\'t suit a ' + sp.name + '.');
-      const existing = nestsOfHost(this, host.id);
-      if (existing.length >= hostSlots(host)) return this.fail(p, 'There\'s no room for another nest here.');
-      const used = existing.map((n) => n.slot);
-      while (used.includes(slot)) slot++;
+      if (activeNests(this, host.id).length >= hostSlots(host)) return this.fail(p, 'There\'s no room for another nest here.');
       [cx, cy] = hostCenter(host);
     } else {
       cx = m.x | 0; cy = m.y | 0;
@@ -678,6 +680,12 @@ class World {
       if (!sitesOf(this, { tile: [cx, cy] }).includes(sp.site)) return this.fail(p, 'This spot doesn\'t suit a ' + sp.name + '.');
     }
     if (!this.hasMats(sp.mats)) return this.fail(p, 'Not enough nest materials.');
+    const old = this._oldNestInWay(host, cx, cy);
+    if (old) this._cleanOut(p, [old], true);
+    if (host) {
+      const used = nestsOfHost(this, host.id).map((n) => n.slot);
+      while (used.includes(slot)) slot++;
+    }
     this.takeMats(sp.mats);
     const n = {
       type: 'nest', kind: sp.id, x: host ? host.x : cx, y: host ? host.y : cy, host: host ? host.id : 0, slot,
@@ -685,7 +693,7 @@ class World {
     };
     if (!host && (this.tiles[tIdx(cx, cy)] === T.GRASS || this.tiles[tIdx(cx, cy)] === T.MARSH)) this.setGrass(tIdx(cx, cy), 2);
     this.addObj(n);
-    this.addXP(p, XP.build, 'nest');
+    this.addXP(p, XP.build);
     this.bumpStat('built');
     this.toastAll(p.name + ' built a ' + sp.name + (sp.id === 'wren' ? ' cock nest!' : ' nest!'), 'nest');
     this.ev('fx', 'build', n.id, cx * TS + 8, cy * TS + 8);
@@ -708,16 +716,42 @@ class World {
     this._bumpQuests(questAbout('nest', sp.id), p);
   }
 
+  // The old nest that has to be cleaned out before a new one fits: the one on the tile, or on a full host the
+  // oldest of its old nests; null if there is room
+  _oldNestInWay(host, x, y) {
+    if (!host) { const o = this.objs.get(this.occ[tIdx(x, y)]); return isOldNest(o) ? o : null; }
+    const nests = nestsOfHost(this, host.id);
+    if (nests.length < hostSlots(host)) return null;
+    return nests.filter(isOldNest).sort((a, b) => a.d - b.d)[0] || null;
+  }
+  _reachNest(p, n) {
+    const host = n.host ? this.objs.get(n.host) : null;
+    return host ? this.reachObj(p, host, 8) : this.reachTile(p, n.x, n.y);
+  }
+  // Clear old nests away (first: before building a new nest in the same spot)
+  _cleanOut(p, nests, first) {
+    for (const n of nests) {
+      this.removeObj(n);
+      this.addXP(p, XP.clean);
+      if (Math.random() < 0.5) this.gainMat(p, 'feather', 1, [n.x * TS + 8, n.y * TS + 8]);
+    }
+    const msg = first ? 'You cleaned out the old nest first. That gets rid of fleas and mites before the next brood.'
+      : nests.length === 1 ? 'Old nest cleaned out. This gets rid of fleas and mites before the next brood.'
+        : nests.length + ' old nests cleaned out. No fleas or mites for the next broods!';
+    this.toastAll(msg, 'nest');
+  }
+  // The action key at an old nest: clean out every old nest within reach that no bird will come back to
+  actCleanUp(p) {
+    const nests = objsOf(this, 'nest').filter((n) => isSpentNest(n) && this._reachNest(p, n));
+    if (nests.length) this._cleanOut(p, nests);
+  }
+
   actNestClear(p, m) {
     const n = this.objs.get(m.id | 0);
-    if (!n || n.type !== 'nest') return;
-    const host = n.host ? this.objs.get(n.host) : null;
-    if (host ? !this.reachObj(p, host, 8) : !this.reachTile(p, n.x, n.y)) return;
+    if (!n || n.type !== 'nest' || !this._reachNest(p, n)) return;
     const sp = SPECIES_BY_ID[n.kind];
     if (n.st === 'old') {
-      this.removeObj(n);
-      this.toastAll('Old nest cleaned out. This gets rid of fleas and mites before the next brood.', 'nest');
-      if (Math.random() < 0.5) this.gainMat(p, 'feather', 1, [n.x * TS + 8, n.y * TS + 8]);
+      this._cleanOut(p, [n]);
     } else if (n.st === 'built' || n.st === 'cock' || n.st === 'lining') {
       this.removeObj(n);
       const refund = {};
@@ -734,9 +768,7 @@ class World {
     if (!o || !o.pl || !this.reachObj(p, o)) return;
     const nests = nestsOfHost(this, o.id);
     if (nests.some((n) => n.st !== 'old' && n.st !== 'built')) return this.fail(p, 'Birds are using it — leave it be!');
-    let key = null;
-    if (o.type === 'struct') key = o.kind;
-    else key = PLANT_ITEM[o.kind];
+    const key = o.type === 'struct' ? o.kind : PLANT_ITEM[o.kind];
     if (!key || !ITEMS[key]) return;
     if (!this.hasRoom(p, key)) return this.fail(p, 'Your bag is full!');
     for (const n of nests) this.removeObj(n);
@@ -805,21 +837,21 @@ class World {
   }
 
   actObserve(p, m) {
-    const sp = hasKey(SPECIES_BY_ID, m.sp) ? SPECIES_BY_ID[m.sp] : null;
-    if (!sp) return;
+    const sp = own(SPECIES_BY_ID, m.sp);
+    if (!sp || sp.ambient) return; // common birds are watched on the client alone (see actSexSeen)
     const visiting = this.visitors.some((v) => v.sp === sp.id);
-    if (!visiting && !sp.ambient && !sp.rare) return;
+    if (!visiting && !sp.rare) return;
     const today = dayIdx(this.time);
     // experience for watching birds: once per species per day, plus a bonus for a first sighting
-    const firstEver = sp.ambient || sp.rare ? !this.stats['seen_' + sp.id] : !this.journal[sp.id].seen;
-    if (p.obsD[sp.id] !== today) { p.obsD[sp.id] = today; this.addXP(p, XP.observe + (firstEver ? XP.firstSight : 0), 'observe'); }
-    if (sp.ambient || sp.rare) this.stats['seen_' + sp.id] = 1;
+    const firstEver = sp.rare ? !this.stats['seen_' + sp.id] : !this.journal[sp.id].seen;
+    if (p.obsD[sp.id] !== today) { p.obsD[sp.id] = today; this.addXP(p, XP.observe + (firstEver ? XP.firstSight : 0)); }
+    if (sp.rare) this.stats['seen_' + sp.id] = 1;
     if (this.time.min < 7 * 60) this.stats.early = 1;
     const fa = this._festRunning('dawn');
-    if (fa) this.festCount(p, fa, sp.id, 1, sp.name);
+    if (fa) this.festCount(p, fa, sp.id, 1);
     if (sp.night) { const nl = this.stats.nightList || (this.stats.nightList = []); if (!nl.includes(sp.id)) nl.push(sp.id); }
     this.bumpStat('observed');
-    if (visiting || sp.ambient || this.rare === sp.id) this._recordSex(p, sp, m.sx);
+    if (visiting || this.rare === sp.id) this._recordSex(p, sp, m.sx);
     if (sp.rare) return this._observeRare(p, sp);
     for (const q of QUESTS) {
       const st = this.side[q.id];
@@ -830,7 +862,6 @@ class World {
         this.toast(p, questMsg(q, st.seen.length, ' species'), 'star');
       }
     }
-    if (sp.ambient) return;
     const j = this.journal[sp.id];
     if (!j.seen) { j.seen = true; this.ev('jr', sp.id, j); }
     if (this.featured.includes(sp.id) && j.h < 3 && !this.observed[sp.id]) {
@@ -854,7 +885,7 @@ class World {
     const page = !sp.ambient && !sp.rare;
     if (all[sp.id] === 3) {
       this.toast(p, 'You have now seen both the male and the female ' + sp.name + (page ? ' — compare them in your journal!' : '!'), 'star');
-      this.addXP(p, XP.pair, 'pair');
+      this.addXP(p, XP.pair);
       this.checkBadges();
     } else if (Object.keys(all).length === 1) {
       this.toast(p, 'That was a ' + (sx === 'm' ? 'male' : 'female') + '! In many birds the sexes look different' + (page ? ' — the Pair page in your journal shows both.' : '.'), 'binoculars');
@@ -862,7 +893,7 @@ class World {
   }
   // Common birds are watched without telling the host, unless you can see what sex they are
   actSexSeen(p, m) {
-    const sp = hasKey(SPECIES_BY_ID, m.sp) ? SPECIES_BY_ID[m.sp] : null;
+    const sp = own(SPECIES_BY_ID, m.sp);
     if (sp && sp.ambient) this._recordSex(p, sp, m.sx);
   }
 
@@ -880,7 +911,7 @@ class World {
     this.ev('clue', spId, i, src, p ? p.pid : '', p ? p.name : '');
     if (j.h === 3) this.toastAll('Nest blueprint learned: ' + SPECIES_BY_ID[spId].name + '!', 'star');
     this.questCheck();
-    if (p) { this.addXP(p, XP.clue + (j.h === 3 ? XP.blueprint : 0), 'clue'); }
+    if (p) { this.addXP(p, XP.clue + (j.h === 3 ? XP.blueprint : 0)); }
     this.bumpStat('clues');
     return true;
   }
@@ -888,16 +919,16 @@ class World {
   dlg(p, npc, lines, opts) { this.evTo(p.pid, 'dlg', { npc, lines, opts }); }
 
   // ---------------------------------------------------------------- rank, badges, friendship
-  addXP(p, n, why) {
+  addXP(p, n) {
     if (!p || !n) return;
     p.xp = (p.xp || 0) + n;
     while (p.lvl < MAX_LEVEL && p.xp >= xpForLevel(p.lvl)) { p.xp -= xpForLevel(p.lvl); p.lvl++; this._levelUp(p); }
     if (p.lvl >= MAX_LEVEL) p.xp = Math.min(p.xp, xpForLevel(p.lvl));
-    this.evTo(p.pid, 'xp', n, why || '');
+    this.evTo(p.pid, 'xp', n);
     this._sendMe(p);
     this._storePlayer(p);
   }
-  teamXP(n, why) { for (const p of this.players.values()) this.addXP(p, n, why); }
+  teamXP(n) { for (const p of this.players.values()) this.addXP(p, n); }
   // Hand out a reward {coins, items, mats} (src: where the things fly from); returns what was given, in words
   _grant(p, r, src) {
     const got = [];
@@ -930,7 +961,7 @@ class World {
       this.ev('badges', this.badges);
       this.toastAll('Badge earned: ' + b.name + '! (' + b.desc + ')', 'star');
       this.ev('snd', 'fanfare');
-      this.teamXP(XP.badge, 'badge');
+      this.teamXP(XP.badge);
     }
   }
   hearts(p, npc) { return Math.min(MAX_HEARTS, Math.floor(((p.fr && p.fr[npc]) || 0) / HEART)); }
@@ -941,7 +972,7 @@ class World {
     const after = this.hearts(p, npc);
     if (after > before) {
       this.toast(p, NPCS[npc].name + ' likes you more! (' + after + '/' + MAX_HEARTS + ' hearts)', 'heart');
-      this.addXP(p, XP.heart, 'friend');
+      this.addXP(p, XP.heart);
       if (after >= MAX_HEARTS) this.checkBadges();
     }
     this._sendMe(p);
@@ -978,7 +1009,7 @@ class World {
       this.dlg(p, id, [FEEDER_THANKS[id], '(' + NPCS[id].name + ' fills a feeder and counts ' + birds + ' bird visits.)'], [{ id: 'bye', label: 'Happy counting!' }]);
       this.ev('fx', 'hearts', 0, p.x, p.y - 26);
       this.addFriend(p, id, 20);
-      this.festCount(p, fa, id, birds, 'feeder');
+      this.festCount(p, fa, id, birds);
       return;
     }
     if (p.giftD[id] === today) return this.dlg(p, id, ['You\'ve already brought me something today — you\'re too kind! Come back tomorrow.'], [{ id: 'bye', label: 'Bye' }]);
@@ -992,7 +1023,7 @@ class World {
     this.dlg(p, id, [pick(GIFT_LINES[kind])], [{ id: 'bye', label: 'You\'re welcome!' }]);
     this.ev('fx', 'hearts', 0, p.x, p.y - 26);
     this.addFriend(p, id, kind === 'love' ? 40 : kind === 'like' ? 25 : 10);
-    this.addXP(p, XP.gift, 'gift');
+    this.addXP(p, XP.gift);
   }
 
   // ---------------------------------------------------------------- festivals
@@ -1010,7 +1041,7 @@ class World {
     }
     if (!this.fest || this.fest.d !== today) this.fest = { id: f.id, d: today, n: 0, tier: 0, seen: [], b: 0, done: false };
     this.festMsg = 'Today is ' + f.name + '! ' + f.task + '.';
-    if (f.id === 'midsummer' && !Array.from(this.objs.values()).some((o) => o.type === 'forage' && o.kind === 'paperbird')) {
+    if (f.id === 'midsummer' && !firstObj(this, 'forage', 'paperbird')) {
       const zones = ['garden', 'village', 'orchard', 'farm', 'meadow', 'pond', 'southmeadow', 'eastmeadow', 'forest', 'garden', 'farm', 'orchard'];
       const reach = this._reachable();
       zones.forEach((z, k) => {
@@ -1029,7 +1060,7 @@ class World {
   // The festival with this id, while its activity is running
   _festRunning(id) { const f = festActive(this.time, this.time.min); return f && f.id === id ? f : null; }
   // One more for the festival tally (a bird kind, a paper bird, a flock or a feeder)
-  festCount(p, f, key, birds, what) {
+  festCount(p, f, key, birds) {
     const st = this.fest;
     if (!st || st.id !== f.id || st.seen.includes(key)) return false;
     st.seen.push(key); st.n++; st.b += birds || 0;
@@ -1057,7 +1088,7 @@ class World {
     this.toastAll(RIBBONS[tier] + ' ribbon at the ' + f.name + '! (+' + pr.coins + ' coins' + keep + ')', 'star');
     this.ev('snd', 'fanfare');
     this.ev('festlog', this.festLog);
-    this.teamXP(pr.xp, 'festival');
+    this.teamXP(pr.xp);
     this.bumpStat('ribbons');
   }
   _festKeepsake(p, id) {
@@ -1103,7 +1134,7 @@ class World {
     const fl = skyFlocks(this).find((x) => x.id === (m.id | 0));
     const pos = fl && flockPos(fl, this.clockMin());
     if (!pos || Math.abs(pos.x - p.x) > 170 || Math.abs(pos.y - p.y) > 150) return;
-    if (this.festCount(p, fa, 'f' + fl.id, fl.n, 'flock')) this.toast(p, 'You counted ' + fl.n + ' ' + fl.kind.name + '!', 'binoculars');
+    if (this.festCount(p, fa, 'f' + fl.id, fl.n)) this.toast(p, 'You counted ' + fl.n + ' ' + fl.kind.name + '!', 'binoculars');
   }
 
   // ---------------------------------------------------------------- notice board
@@ -1132,7 +1163,7 @@ class World {
     this.toastAll(p.name + ' helped ' + NPCS[t.npc].name + ': ' + t.text.toLowerCase() + ' (+' + coins + ' coins)', 'heart');
     this.ev('snd', 'coin');
     this.addFriend(p, t.npc, 15);
-    this.addXP(p, XP.board, 'board');
+    this.addXP(p, XP.board);
     this.bumpStat('board');
   }
 
@@ -1155,7 +1186,7 @@ class World {
       this.addCoins(50);
       this.toastAll(p.name + ' spotted a rare ' + sp.name + '! (+50 coins)', 'star');
       this.ev('snd', 'fanfare');
-      this.addXP(p, XP.rare, 'rare');
+      this.addXP(p, XP.rare);
       this.bumpStat('rare');
     }
     this.evTo(p.pid, 'fact', sp.id, pick(sp.facts));
@@ -1174,12 +1205,12 @@ class World {
   // Rest until the evening (solo only): a gentle way to meet the birds of the night
   actRest(p) {
     const c = firstObj(this, 'building', 'cottage');
-    const benches = Array.from(this.objs.values()).filter((o) => o.type === 'struct' && o.kind === 'gardenbench');
+    const benches = objsOf(this, 'struct', 'gardenbench');
     const near = (c && dist2(p.x, p.y, (c.x + 2.5) * TS, (c.y + 3) * TS) < 48 * 48) || benches.some((o) => dist2(p.x, p.y, o.x * TS + 8, o.y * TS + 12) < 32 * 32);
     if (!near) return;
     if (this.players.size > 1) return this.fail(p, 'In co-op the day keeps everyone\'s pace — resting only works when you play alone.');
     if (this.time.min >= 19 * 60) return this.fail(p, 'It\'s already evening!');
-    if (this.time.min < 11 * 60) for (const o of Array.from(this.objs.values())) if (o.type === 'web') this.removeObj(o);
+    if (this.time.min < 11 * 60) for (const o of objsOf(this, 'web')) this.removeObj(o);
     this.time.min = 19 * 60; this.msAcc = 0;
     this.ev('time', this.time, this.weather);
     this.checkArrivals();
@@ -1256,8 +1287,7 @@ class World {
   // Items can be lost (a spot built over, an old save): top them up when the player asks about the quest
   _respawnQuestItems(q) {
     const st = this.side[q.id];
-    let have = 0;
-    for (const o of this.objs.values()) if (o.type === 'qitem' && o.q === q.id) have++;
+    const have = objsOf(this, 'qitem').filter((o) => o.q === q.id).length;
     this._spawnQuestItems(q, q.n - (st.n || 0) - have);
   }
   // Tiles a player can walk to from the cottage
@@ -1315,7 +1345,7 @@ class World {
     }
     this.toastAll('Quest complete: ' + q.title + '!', 'star');
     this.ev('snd', 'fanfare');
-    this.addXP(p, XP.quest, 'quest');
+    this.addXP(p, XP.quest);
     this.addFriend(p, q.npc, 30);
     if (who !== q.npc) this.addFriend(p, who, 20);
     this.bumpStat('quests');
@@ -1489,8 +1519,7 @@ class World {
   // ---------------------------------------------------------------- nesting
   checkArrivals() {
     const m = this.time.min;
-    for (const n of Array.from(this.objs.values())) {
-      if (n.type !== 'nest') continue;
+    for (const n of objsOf(this, 'nest')) {
       const sp = SPECIES_BY_ID[n.kind];
       if (n.st === 'built') {
         if (!n.arr) {
@@ -1527,8 +1556,7 @@ class World {
   }
 
   _checkWren() {
-    const cocks = [];
-    for (const o of this.objs.values()) if (o.type === 'nest' && o.kind === 'wren' && o.st === 'cock') cocks.push(o);
+    const cocks = objsOf(this, 'nest', 'wren').filter((o) => o.st === 'cock');
     if (cocks.length < 2) return;
     const sp = SPECIES_BY_ID.wren;
     for (const a of cocks) for (const b of cocks) {
@@ -1547,8 +1575,8 @@ class World {
 
   _progressNests(sum) {
     const season = this.time.season;
-    for (const n of Array.from(this.objs.values())) {
-      if (n.type !== 'nest') continue;
+    let fellApart = 0;
+    for (const n of objsOf(this, 'nest')) {
       const sp = SPECIES_BY_ID[n.kind];
       switch (n.st) {
         case 'built': {
@@ -1574,7 +1602,7 @@ class World {
             } else {
               n.ch = n.cl || n.eggs; n.eggs = 0;
               sum.push(['chick', n.ch + ' ' + sp.name + ' chicks hatched!']);
-              this.teamXP(XP.hatch, 'hatch');
+              this.teamXP(XP.hatch);
             }
           } else if (n.t === 1) {
             n.eggs = n.cl || n.eggs;
@@ -1591,14 +1619,15 @@ class World {
         case 'old':
           n.t++;
           if (sp.reuse && n.t >= 2 && sp.breed.includes(season)) { n.st = 'built'; n.t = 0; n.arr = 0; sum.push(['nest', sp.name + 's are refurbishing their old nest.']); }
+          else if (!oldNestStays(this, n) && n.t >= OLD_NEST_DAYS) { this.removeObj(n); fellApart++; }
           break;
       }
     }
+    if (fellApart) sum.push(['nest', fellApart === 1 ? 'An old nest fell apart by itself. Its spot is free again.' : fellApart + ' old nests fell apart by themselves. Their spots are free again.']);
     // cuckoo
     const cu = this.journal.cuckoo, rw = this.journal.reedwarbler;
     if (cu.h >= 3 && rw.n > 0 && SPECIES_BY_ID.cuckoo.breed.includes(season)) {
-      const c = [];
-      for (const o of this.objs.values()) if (o.type === 'nest' && o.kind === 'reedwarbler' && o.st === 'eggs' && o.t <= 1 && !o.cu) c.push(o);
+      const c = objsOf(this, 'nest', 'reedwarbler').filter((o) => o.st === 'eggs' && o.t <= 1 && !o.cu);
       if (c.length && Math.random() < 0.85) {
         const n = pick(c);
         n.cu = 1;
@@ -1614,7 +1643,7 @@ class World {
     j.n++;
     this.stats.fledged++;
     this._bumpQuests(questAbout('fledge', id), null, sum);
-    this.teamXP(XP.fledge + (j.n === 1 ? XP.newSpecies : 0), 'fledge');
+    this.teamXP(XP.fledge + (j.n === 1 ? XP.newSpecies : 0));
     if (j.n === 1) {
       j.first = dateStr(this.time);
       if (j.h < 3) j.h = 3;

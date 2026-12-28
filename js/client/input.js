@@ -170,7 +170,7 @@ const Input = {
     return [x, y];
   },
 
-  startText(initial) {
+  startText() {
     this.text.on = true;
     if (this.touchMode) {
       if (!this.hiddenInput) {

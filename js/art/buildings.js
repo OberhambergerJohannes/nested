@@ -186,7 +186,7 @@ const ROOF_MATS = {
   },
   shingle(x, ry, P, seed) { // wooden shakes
     const row = Math.floor(ry / 4), k = ry % 4;
-    let start = -(hash32(row, 0, seed) % 5), i = 0, w = 0;
+    let start = -(hash32(row, 0, seed) % 5), i = 0, w;
     for (; ; i++) { w = 3 + (hash32(row, i + 1, seed) % 4); if (start + w > x - Math.floor(x / 64) * 64) break; start += w; }
     const v = bh(row, i, seed + 3);
     let c = v < 0.3 ? mix(P.m, P.d, 0.4) : v > 0.8 ? mix(P.m, P.l, 0.5) : P.m;

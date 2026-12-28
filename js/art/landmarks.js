@@ -5,7 +5,7 @@
 function genLandmark(kind, season) {
   const rnd = artRng('landmark' + kind + season);
   const lichen = ['#e0a830', '#b8c87a', '#c8d0a8'];
-  let px, fw = (LANDMARKS[kind].w || 1) * TS;
+  let px;
   switch (kind) {
     case 'oak': {
       px = new Pix(84, 86);

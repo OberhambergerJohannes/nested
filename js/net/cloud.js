@@ -189,7 +189,7 @@ const Cloud = {
   // connection). If the server still has the version it was based on, carry on from the copy.
   _recover() {
     for (let slot = 1; slot <= 3; slot++) {
-      let b = null;
+      let b;
       try { b = JSON.parse(localStorage.getItem(this._key(slot)) || 'null'); } catch (e) { b = null; }
       if (!b || !b.save) continue;
       const s = this.slots[slot];

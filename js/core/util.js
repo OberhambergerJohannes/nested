@@ -53,13 +53,6 @@ function fbm(x, y, seed, oct) {
   return sum / norm;
 }
 
-function shuffle(arr, rnd) {
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
-  }
-  return arr;
-}
 const pick = (arr, rnd) => arr[Math.floor((rnd ? rnd() : Math.random()) * arr.length)];
 const randInt = (rnd, a, b) => a + Math.floor(rnd() * (b - a + 1));
 
@@ -77,6 +70,8 @@ function b64decode(str) {
 
 // A data table's own entry (never something every object has, like "constructor" or "__proto__")
 function hasKey(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+// The entry for a key that came from a message, or undefined
+function own(o, k) { return hasKey(o, k) ? o[k] : undefined; }
 
 // Messages come from other players' browsers: keep plain values only (and a look made of plain values), so no
 // field can be an object that throws when the code turns it into a number or a string, like {"toString": null}
@@ -99,8 +94,8 @@ function makeToken() {
 }
 
 function fmtClock(min) {
-  let m = Math.floor(min) % 1440;
-  let h = Math.floor(m / 60), mm = Math.floor(m % 60 / 10) * 10;
+  const m = Math.floor(min) % 1440;
+  const h = Math.floor(m / 60), mm = Math.floor(m % 60 / 10) * 10;
   const am = h < 12;
   let hh = h % 12; if (hh === 0) hh = 12;
   return hh + ':' + (mm < 10 ? '0' : '') + mm + (am ? ' am' : ' pm');

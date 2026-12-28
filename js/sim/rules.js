@@ -56,28 +56,37 @@ function solidBox(o) {
   }
 }
 
-function idxAdd(S, o) {
-  S.objs.set(o.id, o);
+// Each tile an object stands on (inside the map): fn(tile index)
+function eachTileOf(o, fn) {
   const [w, h] = footprint(o);
-  const occ = occupies(o);
   for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
     const x = o.x + dx, y = o.y + dy;
-    if (!inBounds(x, y)) continue;
-    const i = tIdx(x, y);
+    if (inBounds(x, y)) fn(tIdx(x, y));
+  }
+}
+
+// The object index of a world (or of the client's copy of it): every object by id, the objects on each tile,
+// and the one that blocks each tile
+function idxReset(S) {
+  S.objs = new Map();
+  S.occ = new Int32Array(MAP_W * MAP_H);
+  S.byTile = new Map();
+}
+
+function idxAdd(S, o) {
+  S.objs.set(o.id, o);
+  const occ = occupies(o);
+  eachTileOf(o, (i) => {
     let arr = S.byTile.get(i);
     if (!arr) { arr = []; S.byTile.set(i, arr); }
     arr.push(o.id);
     if (occ) S.occ[i] = o.id;
-  }
+  });
 }
 
 function idxRemove(S, o) {
   S.objs.delete(o.id);
-  const [w, h] = footprint(o);
-  for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
-    const x = o.x + dx, y = o.y + dy;
-    if (!inBounds(x, y)) continue;
-    const i = tIdx(x, y);
+  eachTileOf(o, (i) => {
     const arr = S.byTile.get(i);
     if (arr) {
       const k = arr.indexOf(o.id);
@@ -85,7 +94,7 @@ function idxRemove(S, o) {
       if (!arr.length) S.byTile.delete(i);
     }
     if (S.occ[i] === o.id) S.occ[i] = 0;
-  }
+  });
 }
 
 function objAt(S, x, y) {
@@ -109,6 +118,12 @@ function tileAt(S, x, y) { return inBounds(x, y) ? S.tiles[tIdx(x, y)] : T.CLIFF
 function firstObj(S, type, kind) {
   for (const o of S.objs.values()) if (o.type === type && o.kind === kind) return o;
   return null;
+}
+// Every object of a type (and of a kind, if given), as a list that stays the same while objects are removed
+function objsOf(S, type, kind) {
+  const out = [];
+  for (const o of S.objs.values()) if (o.type === type && (kind == null || o.kind === kind)) out.push(o);
+  return out;
 }
 
 // ---------- collision ----------
@@ -228,7 +243,7 @@ function sitesOf(S, h) {
   if (!h) return out;
   if (h.tile) {
     const [x, y] = h.tile, i = tIdx(x, y), t = S.tiles[i];
-    if (S.occ[i]) return out;
+    if (S.occ[i] && !isOldNest(S.objs.get(S.occ[i]))) return out;
     if ((t === T.GRASS || t === T.MARSH) && S.grass[i] === 2 && nearWater(S, x, y, 3)) out.push('ground');
     if (t === T.GRASS && S.grass[i] === 2 && countHab(S, 'open', x, y, 3) === 0) out.push('field');
     if ((t === T.GRAVEL || t === T.SAND) && nearWater(S, x, y, 2)) out.push('shingle');
@@ -279,6 +294,22 @@ function nestsOfHost(S, hostId) {
   for (const o of S.objs.values()) if (o.type === 'nest' && o.host === hostId) out.push(o);
   return out;
 }
+
+// Old nests. One that birds come back to (sp.reuse) is refurbished in the breeding season. Any other is just
+// left over: in a nest box it stays until the box is cleaned out (that gets rid of the last brood's fleas and
+// mites), anywhere else it falls apart by itself within OLD_NEST_DAYS. Either way it no longer takes up the
+// spot: building a new nest there clears it away first.
+const OLD_NEST_DAYS = 3;
+const isOldNest = (o) => !!o && o.type === 'nest' && o.st === 'old';
+// an old nest no bird will come back to: one press of the action key clears it away
+const isSpentNest = (o) => isOldNest(o) && !SPECIES_BY_ID[o.kind].reuse;
+function inNestBox(S, n) {
+  const h = n.host ? S.objs.get(n.host) : null;
+  return !!(h && h.type === 'struct' && STRUCTS[h.kind] && STRUCTS[h.kind].box);
+}
+const oldNestStays = (S, n) => SPECIES_BY_ID[n.kind].reuse || inNestBox(S, n);
+// The nests on a host that still take up room (an old one is cleared away when a new nest is built)
+const activeNests = (S, hostId) => nestsOfHost(S, hostId).filter((n) => !isOldNest(n));
 
 // Evaluate whether a species would settle at a host. Returns {ok, checks:[{label, ok, have, need, why}]}
 function evalNest(S, sp, cx, cy, ignoreId) {
@@ -366,7 +397,7 @@ function standSpot(S, x, y) {
 
 function knownSpecies(S, id) { const j = S.journal[id]; return j && j.h >= 3; }
 
-function isPlantable(item, t, S, x, y) {
+function isPlantable(item, t) {
   const it = ITEMS[item];
   if (!it) return false;
   if (it.wet) return t === T.SHALLOW || t === T.MARSH || t === T.MUD;
@@ -390,7 +421,7 @@ function canPlace(S, item, x, y, players) {
     if (!(t === T.GRASS || t === T.FOREST || t === T.SOIL || t === T.SAND || t === T.GRAVEL || t === T.MARSH || t === T.ROCK || t === T.CLAY || t === T.MUD))
       return { ok: false, reason: 'Can\'t build here' };
 
-  } else if (!isPlantable(item, t, S, x, y)) {
+  } else if (!isPlantable(item, t)) {
     return { ok: false, reason: it.wet ? 'Needs shallow water, marsh or mud' : 'Can\'t plant here' };
   }
   // don't trap players
@@ -424,7 +455,7 @@ const FORAGE_NAMES = { twig: 'twigs', stick: 'a stick', leaves: 'dead leaves', f
   driftwood: 'driftwood', mushroom: 'a chanterelle', garlic: 'wild garlic', note: 'the Field Note', paperbird: 'the paper bird' };
 
 // Quick action (E) for an object. Returns {op, label} or null.
-function quickOp(S, o, pid) {
+function quickOp(S, o) {
   const today = dayIdx(S.time);
   switch (o.type) {
     case 'tree':
@@ -490,6 +521,13 @@ function npcPos(id, min) {
   if (min < f.gather[1]) return walkPath(r.out, (min - f.gather[0]) * NPC_SPEED, r.spot[2]);
   if (min >= r.home) return npcBase(id, min);
   return walkPath(r.back, (min - f.gather[1]) * NPC_SPEED, 0);
+}
+
+// The villagers who are out and about at a given minute: [id, npcPos] pairs
+function npcsAbout(min) {
+  const out = [];
+  for (const id in NPCS) { const n = npcPos(id, min); if (!n.away) out.push([id, n]); }
+  return out;
 }
 
 // A villager's everyday round

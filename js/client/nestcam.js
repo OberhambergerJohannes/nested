@@ -52,6 +52,16 @@ function camStyle(sp) {
   return 'cup';
 }
 const camGeo = (style) => CAM_GEO[style] || CAM_GEO.cup;
+// The down of chicks that run about: [body, markings]; ducklings and waders unless listed
+const RAIL_DOWN = ['#2a2420', '#4a4038'];
+const RUNNER_DOWN = {
+  duckling: ['#e6cf5a', '#6e5a2a'], wader: ['#b89a6a', '#5a4630'],
+  moorhen: RAIL_DOWN, waterrail: RAIL_DOWN, corncrake: RAIL_DOWN, coot: RAIL_DOWN,
+  swan: ['#a8a4a0', '#c8c4c0'], goldeneye: ['#4a4442', '#e8e4dc'],
+};
+// chicks with a red bill (and, the coot's, a red bald patch)
+const RED_BILLED_CHICKS = ['moorhen', 'coot'];
+
 // How a species' chicks look and behave in the nest
 function camChickType(sp) {
   if (sp.precocial) return 'prec';
@@ -427,15 +437,14 @@ class NestCam {
 
   // A downy chick that runs about (plovers, ducklings, moorhens…)
   runner(sp, x, y, face, peck) {
-    const dark = ['moorhen', 'waterrail', 'corncrake'].includes(sp.id), grey = sp.id === 'swan', duck = sp.body === 'duck' && !dark;
-    const c1 = dark ? '#2a2420' : grey ? '#a8a4a0' : duck ? '#e6cf5a' : '#b89a6a', c2 = dark ? '#4a4038' : grey ? '#c8c4c0' : duck ? '#6e5a2a' : '#5a4630';
+    const [c1, c2] = RUNNER_DOWN[sp.id] || (sp.body === 'duck' ? RUNNER_DOWN.duckling : RUNNER_DOWN.wader);
     const sz = sp.big ? 1.5 : 1;
     this.px(x - 1, y - 1, '#5a4630', 1, 2); this.px(x + 1, y - 1, '#5a4630', 1, 2);
     this.dot(x, y - 3 * sz, 2.6 * sz, c1);
     this.px(x - 2 * sz, y - 4 * sz, c2, 2, 1); this.px(x + 0.5 * sz, y - 2 * sz, c2);
     const hx = x + face * 2 * sz, hy = y - (peck ? 3 : 6) * sz;
     this.dot(hx, hy, 1.7 * sz, c1);
-    this.px(hx + face * 1.5 * sz, hy, dark && sp.id === 'moorhen' ? '#e8485a' : '#3a3028', Math.ceil(sz), 1);
+    this.px(hx + face * 1.5 * sz, hy, RED_BILLED_CHICKS.includes(sp.id) ? '#e8485a' : '#3a3028', Math.ceil(sz), 1);
     this.px(hx, hy - 1, '#ffffff');
   }
 
@@ -502,6 +511,11 @@ class NestCam {
         break;
       }
       case 'chicks': {
+        if (ctype === 'prec' && scene === 'box') {
+          // ducklings that hatch in a tree hole or a box jump out the day after hatching: only some down is left
+          for (const [dx, dy] of [[-9, 0], [-4, 1], [2, 0], [7, 1], [11, 0]]) { this.px(cx + dx, hy + dy, '#e8e4dc', 2, 1); this.px(cx + dx + 1, hy + dy - 1, '#c8c4bc'); }
+          break;
+        }
         if (ctype === 'prec') {
           // precocial chicks run about near the nest; a parent keeps watch
           const k = Math.min(5, n.ch || 3);

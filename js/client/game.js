@@ -376,7 +376,7 @@ class Game {
   }
   onLore(kind, first) { this.openModal(new LoreScreen(kind, first)); }
   // a small "+XP" float: feedback without fuss
-  onXP(n, why) {
+  onXP(n) {
     const me = this.me;
     if (me && n > 0) this.fx.text('+' + n + ' XP', me.x, me.y - 34, '#9ae07a');
   }
@@ -509,11 +509,9 @@ class Game {
     const mb = S.first('building', 'mailbox');
     if (mb && step !== 'mail' && S.mail.some((m) => !m.read)) out.push([mb.x * TS + 8, mb.y * TS - 14]);
     // villagers with a request ('!') or waiting for you to come back ('?')
-    for (const k in NPCS) {
+    for (const [k, n] of npcsAbout(S.clock())) {
       const nq = npcQuest(S, k);
-      if (!nq || nq.state === 'active') continue;
-      const n = npcPos(k, S.clock());
-      if (!n.away) out.push([n.x * TS, n.y * TS - (NPCS[k].kid ? 24 : 30), nq.state === 'ready' ? '?' : '!']);
+      if (nq && nq.state !== 'active') out.push([n.x * TS, n.y * TS - (NPCS[k].kid ? 24 : 30), nq.state === 'ready' ? '?' : '!']);
     }
     // deliveries waiting at their recipient, and landmarks a quest sends you to
     for (const q of QUESTS) {
@@ -551,7 +549,7 @@ class Game {
       this.renderer.draw(g, v, this.cam, t);
       if (dt < 25 && this.renderer.budget >= 5) this.renderer.prewarm(this.state, this.cam, v, 4);
       this.ui.lock = !!this.modal;
-      HUD.draw(this.ui, this, dt);
+      HUD.draw(this.ui, this);
       this.ui.lock = false;
     } else if (this.mode === 'play') {
       g.fillStyle = '#1d1a2b'; g.fillRect(0, 0, v.w, v.h);
@@ -652,7 +650,7 @@ class Game {
     }
     // ---- movement
     const canMove = free && !this.chatOpen && !me.sleep;
-    let [mx, my] = canMove ? Input.move() : [0, 0];
+    const [mx, my] = canMove ? Input.move() : [0, 0];
     if (this.observe && (mx || my)) this.cancelObserve();
     if (mx || my) {
       // hold Shift (or a trigger) to run; with "always run" on, holding it walks instead
@@ -759,7 +757,8 @@ class Game {
       const first = sx && !(seen & (sx === 'm' ? 1 : 2)) ? SEXES[a.sp][sx] : null;
       if (a.ambient) {
         const sp = SPECIES_BY_ID[a.sp];
-        this.toast(sp.name + (sx ? ', ' + sexWord(sx) : '') + ' (' + sp.latin + '): ' + (first || pick(sp.facts) + ' A common bird of the valley.'), 'binoculars');
+        const kind = sp.present.includes(SUMMER) ? ' A common bird of the valley.' : ' Flocks of them come to the valley for the winter.';
+        this.toast(sp.name + (sx ? ', ' + sexWord(sx) : '') + ' (' + sp.latin + '): ' + (first || pick(sp.facts) + kind), 'binoculars');
         if (sx) this.send({ t: 'act', a: 'sexobs', sp: a.sp, sx });
         a.observed = false;
         this.observe = null;
@@ -803,10 +802,7 @@ class Game {
   _worldTarget(ipx, ipy, ftx, fty) {
     const S = this.state, me = this.me;
     // 2. villagers
-    const clock = S.clock();
-    for (const k in NPCS) {
-      const n = npcPos(k, clock);
-      if (n.away) continue;
+    for (const [k, n] of npcsAbout(S.clock())) {
       const nx = n.x * TS, ny = n.y * TS;
       if (dist2(nx, ny - 6, ipx, ipy) < 18 * 18 || dist2(nx, ny, me.x, me.y) < 16 * 16) {
         const t = { label: 'Talk to ' + NPCS[k].name, anchor: [nx, ny - 30], box: [nx - 8, ny - 26, nx + 7, ny], exec: () => this.send({ t: 'act', a: 'talk', npc: k }) };
@@ -835,7 +831,7 @@ class Game {
       for (const o of objsOnTile(S, ftx + dx, fty + dy)) {
         if (o.type === 'fence') continue;
         const [w, h] = footprint(o);
-        let x0 = o.x * TS, y0 = o.y * TS, x1 = x0 + w * TS, y1 = y0 + h * TS;
+        const x0 = o.x * TS, y0 = o.y * TS, x1 = x0 + w * TS, y1 = y0 + h * TS;
         if (o.type === 'nest' && o.host) continue;
         const cx = clamp(ipx, x0, x1), cy = clamp(ipy, y0, y1);
         let d = dist2(cx, cy, ipx, ipy);
@@ -883,6 +879,11 @@ class Game {
     // nests & nest sites
     if (o.type === 'nest') {
       t.label = 'View nest'; t.exec = () => this.openModal(new NestScreen(o.id));
+      if (isSpentNest(o)) {
+        // an old nest on the ground: clear it away, or build a new one in its place
+        t.label = 'Clear away the old nest'; t.exec = () => this.send({ t: 'act', a: 'cleanup' });
+        if (!o.host) { t.alt = 'Nest site'; t.altExec = () => this.openModal(new SiteScreen({ tile: [o.x, o.y] })); }
+      }
       return t;
     }
     if (o.type === 'building') {
@@ -917,9 +918,11 @@ class Game {
       return t;
     }
     if (isPotentialHost(o)) {
-      const nests = nestsOfHost(S, o.id);
-      if (nests.length === 1 && o.type !== 'building') { t.alt = 'View nest'; t.altExec = () => this.openModal(new NestScreen(nests[0].id)); }
-      else { t.alt = o.pl ? 'Nest site / dig up' : 'Nest site'; if (o.type === 'struct') t.alt = 'Nest site'; t.altExec = () => this.openModal(new SiteScreen({ id: o.id })); }
+      const nests = nestsOfHost(S, o.id), spent = nests.filter(isSpentNest);
+      // one nest in use: look at it; otherwise the site, where a new nest can go (an old one is cleaned out first)
+      if (nests.length === 1 && !spent.length) { t.alt = 'View nest'; t.altExec = () => this.openModal(new NestScreen(nests[0].id)); }
+      else { t.alt = o.pl && o.type !== 'struct' ? 'Nest site / dig up' : 'Nest site'; t.altExec = () => this.openModal(new SiteScreen({ id: o.id })); }
+      if (!t.exec && spent.length) { t.label = spent.length > 1 ? 'Clean out the old nests' : 'Clean out the old nest'; t.exec = () => this.send({ t: 'act', a: 'cleanup' }); }
       if (!t.exec) { t.label = t.alt; t.exec = t.altExec; }
       return t;
     }

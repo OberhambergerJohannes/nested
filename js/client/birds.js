@@ -92,6 +92,22 @@ const BIRD_PREFS = {
   sparrow: { ground: 6, roof: 2, shrub: 2, post: 1, feeder: 14, bath: 3 },
   starling: { ground: 8, tree: 1, post: 1, feeder: 3, bath: 3 },
   magpie: { ground: 5, tree: 4, roof: 1 },
+  dunnock: { ground: 6, shrub: 5, feeder: 1 },
+  greenfinch: { tree: 5, shrub: 3, feeder: 7, ground: 1 },
+  coaltit: { pine: 8, tree: 2, feeder: 4 },
+  mistlethrush: { tree: 6, ground: 5 },
+  treesparrow: { shrub: 5, ground: 4, feeder: 3, tree: 2 },
+  reedbunting: { reed: 7, shrub: 2, ground: 2 },
+  coot: { water: 9, shore: 1 },
+  reedling: { reed: 10 },
+  oystercatcher: { shore: 8, ground: 2 },
+  wryneck: { ground: 5, tree: 5 },
+  sparrowhawk: { air: 5, tree: 3, pine: 2 },
+  goldeneye: { water: 10 },
+  blackwoodpecker: { trunk: 9, ground: 1 },
+  peregrine: { air: 6, ground: 4 },
+  fieldfare: { ground: 6, tree: 4 },
+  redwing: { ground: 5, tree: 4, shrub: 1 },
 };
 
 // Height of a nest above ground and x offset, per tree kind
@@ -271,8 +287,9 @@ class Birds {
     this.agents = this.agents.filter((a) => a.role === 'parent' || a.role === 'family' || a.role === 'duckling');
     const S = this.S;
     const season = S.time.season;
-    // common birds: small flocks of sparrows, starlings and magpies
+    // common birds: small flocks of sparrows, starlings and magpies (and of winter thrushes, in their season)
     for (const sp of AMBIENT) {
+      if (!sp.present.includes(season)) continue;
       for (const zone of sp.zones) {
         const n = Math.max(1, Math.round(sp.flock * (0.6 + Math.random() * 0.6)));
         const base = this.pickPerch(sp.id, zone);
@@ -363,7 +380,8 @@ class Birds {
         break;
       }
       case 'chicks':
-        if (sp === 'mallard') {
+        if (spec.body === 'duck' && sx.care === 'f') {
+          // a duck leads her ducklings on the water (Mallard, Goldeneye)
           add('mother', 'f');
           for (let i = 0; i < Math.min(6, n.ch || 4); i++) out.push({ sp, role: 'duckling', job: 'duckling', sex: 'j' });
         } else if (spec.precocial) {
@@ -638,7 +656,6 @@ class Birds {
             if (anc.box || anc.hole) a.hidden = true;
             Audio2.sfx('chirps', anc.x, anc.y - anc.z);
           });
-          return;
         } else {
           const p = Math.random() < 0.5 ? this._nearPerch(n, anc, Math.random() < 0.5 ? 0 : 1) : this.pickPerch(a.sp, a.zone, anc);
           if (p) this.flyTo(a, p, 75);

@@ -207,20 +207,17 @@ class UI {
     return false;
   }
 
+  // A slot that is a button: an icon, maybe with a red number badge (e.g. unread letters)
   iconButton(id, spr, x, y, opts) {
     opts = opts || {};
-    const s = opts.size || 20;
-    const st = this.widget(id, x, y, s, s);
-    this.panel(opts.selected ? 'slotsel' : (st.over || st.focused) ? 'slothot' : 'slot', x, y, s, s);
-    this.icon(spr, x + (s - 16) / 2, y + (s - 16) / 2);
+    const clicked = this.slot(id, x, y, spr, null, opts);
     if (opts.badge) {
+      const s = opts.size || 20;
       this.rect(x + s - 6, y - 1, 7, 7, '#c8483a');
       this.text(String(opts.badge), x + s - 5, y - 1, '#ffffff');
     }
-    if (st.focused) this.focusRing(x, y, s, s);
-    if (opts.tip && (st.over || st.focused)) this.tip = opts.tip;
-    if (st.clicked) { Audio2.sfx('click'); return true; }
-    return false;
+    if (clicked) Audio2.sfx('click');
+    return clicked;
   }
 
   // An inventory-like slot with an icon and count
@@ -284,7 +281,7 @@ class UI {
     const shown = value + (active && Math.floor(performance.now() / 400) % 2 ? '_' : '');
     this.text(shown || (active ? '' : opts.placeholder || ''), x + 4, y + 3, value ? UI_COL.ink : UI_COL.muted);
     if (st.focused && !active) this.focusRing(x, y, w, 14);
-    if (st.clicked && !active) { this.editing = id; Input.startText(value); return value; }
+    if (st.clicked && !active) { this.editing = id; Input.startText(); return value; }
     if (active) {
       const v = Input.typeInto(value, maxLen || 20);
       if (Input.text.enter || Input.text.esc) { this.editing = null; Input.stopText(); }

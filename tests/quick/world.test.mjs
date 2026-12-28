@@ -264,6 +264,97 @@ describe('nests', () => {
   });
 });
 
+describe('old nests', () => {
+  // a row of free grass tiles to put things on, near the cottage
+  const freeRow = (n) => tileWhere((x, y, i) => {
+    for (let k = 0; k < n; k++) for (const dy of [0, 1]) { const j = i + k + dy * G('MAP_W'); if (w.tiles[j] !== G('T').GRASS || w.occ[j]) return false; }
+    return x + n < G('MAP_W');
+  });
+  const put = (o) => w.addObj(Object.assign({ pl: 1 }, o));
+  const oldNest = (kind, host, at) => w.addObj({ type: 'nest', kind, x: at ? at[0] : host.x, y: at ? at[1] : host.y, host: host ? host.id : 0, slot: 0,
+    st: 'old', t: 0, eggs: 0, ch: 0, cl: 0, arr: 0, by: 'Wren', d: 0 });
+  const nestIds = () => objs('nest').map((n) => n.id);
+  // the lines of the day summaries (sent with the next morning's "welcome")
+  const dayLines = () => S.events.filter((e) => e.msg.t === 'welcome' && e.msg.day).flatMap((e) => e.msg.day.lines.map((l) => l[1]));
+
+  test('in a nest box an old nest stays until the box is cleaned out; anywhere else it falls apart by itself', () => {
+    const [x, y] = freeRow(3);
+    const box = put({ type: 'struct', kind: 'box_small', x, y });
+    const owl = put({ type: 'struct', kind: 'owlbox', x: x + 1, y });
+    const shrub = objs('shrub').find((o) => o.st >= 2);
+    const inBox = oldNest('bluetit', box), reused = oldNest('tawny', owl), natural = oldNest('blackbird', shrub);
+    for (let d = 0; d < G('OLD_NEST_DAYS'); d++) S.nextDay();
+    assert.ok(w.objs.has(inBox.id), 'the old nest in the nest box went by itself');
+    assert.ok(w.objs.has(reused.id), 'an owl nest, which owls come back to, went');
+    assert.ok(!w.objs.has(natural.id), 'the old blackbird nest in the shrub is still there');
+    assert.ok(dayLines().some((l) => l.includes('fell apart by itself')), 'the day summary does not say so');
+    noErrors();
+  });
+
+  test('one press cleans out every old nest within reach, and nothing else', () => {
+    const [x, y] = freeRow(4);
+    const near = [put({ type: 'struct', kind: 'box_small', x, y }), put({ type: 'struct', kind: 'box_medium', x: x + 1, y })].map((b) => oldNest(b.kind === 'box_small' ? 'bluetit' : 'greattit', b));
+    const owl = oldNest('tawny', put({ type: 'struct', kind: 'owlbox', x: x + 2, y }));      // owls come back to theirs
+    const far = oldNest('bluetit', put({ type: 'struct', kind: 'box_small', x: x + 3, y: y + 1 }));
+    const [fx, fy] = tileWhere((tx, ty, i) => w.tiles[i] === G('T').GRASS && !w.occ[i] && Math.abs(tx - x) > 12 && Math.abs(ty - y) < 30);
+    far.x = fx; far.y = fy; w.objs.get(far.host).x = fx; w.objs.get(far.host).y = fy;
+    standBelow(w.objs.get(near[0].host));
+    const xp = p.xp + (p.lvl - 1) * 1000;
+    S.act('cleanup');
+    for (const n of near) assert.ok(!w.objs.has(n.id), 'an old nest within reach is still there');
+    assert.ok(w.objs.has(owl.id), 'the old owl nest was cleaned out, though owls come back to it');
+    assert.ok(w.objs.has(far.id), 'a nest out of reach was cleaned out');
+    assert.ok(S.toasts().some((t) => t.includes('2 old nests cleaned out')), 'no toast: ' + S.toasts().join(' | '));
+    assert.ok(p.xp + (p.lvl - 1) * 1000 > xp, 'no experience for cleaning');
+    noErrors();
+  });
+
+  test('a new nest can go where an old one is: the old one is cleaned out first', () => {
+    const [x, y] = freeRow(2);
+    const box = put({ type: 'struct', kind: 'box_small', x, y });
+    const old = oldNest('bluetit', box);
+    w.journal.bluetit.h = 3;
+    Object.assign(w.mats, { moss: 10, feather: 10, wool: 10, herbs: 10 });
+    standBelow(box);
+    S.act('nest', { host: box.id, sp: 'bluetit' });
+    assert.ok(!w.objs.has(old.id), 'the old nest is still there');
+    const fresh = objs('nest', 'bluetit');
+    assert.equal(fresh.length, 1);
+    assert.equal(fresh[0].st, 'built');
+    assert.ok(S.toasts().some((t) => t.includes('cleaned out the old nest first')));
+    noErrors();
+  });
+
+  test('the same on the ground: an old nest does not block its spot', () => {
+    const at = tileWhere((x, y) => G('sitesOf')(w, { tile: [x, y] }).includes('ground'));
+    assert.ok(at, 'no long grass by the water');
+    const old = oldNest('mallard', null, at);
+    assert.ok(G('sitesOf')(w, { tile: at }).includes('ground'), 'the old nest still blocks the site');
+    w.journal.mallard.h = 3;
+    Object.assign(w.mats, { grass: 10, feather: 10, leaves: 10, reedplume: 10 });
+    standNear(at[0], at[1] - 1);
+    S.act('nest', { x: at[0], y: at[1], sp: 'mallard' });
+    assert.ok(!w.objs.has(old.id), 'the old nest is still there');
+    assert.equal(objs('nest', 'mallard').length, 1, 'no new nest: ' + S.toasts().join(' | '));
+    noErrors();
+  });
+
+  test('a nest in use is never cleaned out, and still takes up the spot', () => {
+    const [x, y] = freeRow(2);
+    const box = put({ type: 'struct', kind: 'box_small', x, y });
+    const busy = oldNest('bluetit', box);
+    busy.st = 'eggs';
+    w.journal.bluetit.h = 3;
+    Object.assign(w.mats, { moss: 10, feather: 10, wool: 10, herbs: 10 });
+    standBelow(box);
+    S.act('cleanup');
+    S.act('nest', { host: box.id, sp: 'bluetit' });
+    assert.deepEqual(nestIds(), [busy.id]);
+    assert.ok(S.toasts().some((t) => t.includes('no room')));
+    noErrors();
+  });
+});
+
 describe('the tutorial', () => {
   test('reading the welcome letter and talking to Ada gives the first blueprint', () => {
     S.act('mail', { id: w.mail[0].id });

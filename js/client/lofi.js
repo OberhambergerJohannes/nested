@@ -78,7 +78,8 @@ const LofiSamples = {
     if (this.cache.has(key)) return true;
     const sr = Math.round(ctx.sampleRate / 2);
     let job = this.jobs.get(key);
-    if (!job) { job = kind === 'piano' ? pianoSamples(sr, m) : (function* () { return pluckSamples(sr, m, kind === 'bass'); })(); this.jobs.set(key, job); }
+    // a piano note is made a bit at a time (a generator); a plucked one in a single step
+    if (!job) { job = kind === 'piano' ? pianoSamples(sr, m) : { next: () => ({ done: true, value: pluckSamples(sr, m, kind === 'bass') }) }; this.jobs.set(key, job); }
     for (;;) {
       const r = job.next();
       if (r.done) {
@@ -764,7 +765,7 @@ class LofiRadio {
         const pool = notesIn(pcs, 64, 86), target = I.next[0].v[I.next[0].v.length - 1];
         const from = pool.findIndex((m) => m > ch.v[ch.v.length - 1] + 2);
         const down = target <= ch.v[ch.v.length - 1] || r() < 0.6;
-        let idx = from < 0 ? pool.length - 1 : from;
+        const idx = from < 0 ? pool.length - 1 : from;
         const steps = shortFill ? [[12, 14], [13, 14, 15], [12, 13, 14]][Math.floor(r() * 3)] : [[10, 11, 12, 14], [10, 12, 13, 14], [11, 12, 13, 14, 15]][Math.floor(r() * 3)];
         steps.forEach((s, i) => {
           const m = pool[clamp(down ? idx - i : idx - steps.length + i + 1, 0, pool.length - 1)];
@@ -786,7 +787,7 @@ class LofiRadio {
     if (song.guitar === 'arp') {
       for (let k = 0; k < I.b.length; k++) {
         const ch = I.b[k], s0 = I.b.length > 1 && k ? 8 : 0, n = I.b.length > 1 ? 4 : 8, end = I.chordEnd(k) + 0.3;
-        let bass = 40 + ((ch.root - 4 + 12) % 12);
+        const bass = 40 + ((ch.root - 4 + 12) % 12);
         const pcs = [(ch.root + chordThird(ch)) % 12, (ch.root + chordSeventh(ch)) % 12, (ch.root + (ch.iv.includes(14) ? 14 : 7)) % 12];
         const upper = notesIn(pcs, 55, 71).slice(0, 4);
         const pattern = [-1, 0, 1, 2, -1, 2, 1, 0];

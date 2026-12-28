@@ -1247,6 +1247,21 @@ BIRD_T.crow = (() => {
   return t;
 })();
 
+// A wader (the oystercatcher): the tern's slim body and long bill, with a short square tail instead of the fork.
+// Per frame: the pixels that become empty, and the ones that become tail
+BIRD_T.wader = (() => {
+  const t = Object.assign({}, BIRD_T.tern);
+  const sit = { clear: [[4, 14], [8, 14], [1, 15], [2, 15], [9, 15]], tail: [[7, 14]] };
+  const fly = { clear: [[0, 7], [0, 9], [0, 10]], tail: [[2, 9]] };
+  for (const [f, cut] of [['perch', sit], ['peck', sit], ['fly1', fly], ['fly2', fly]]) {
+    const g = BIRD_T.tern[f].map((row) => row.split(''));
+    for (const [x, y] of cut.clear) g[y][x] = '.';
+    for (const [x, y] of cut.tail) g[y][x] = 'a';
+    t[f] = g.map((r) => r.join(''));
+  }
+  return t;
+})();
+
 // Beak shapes for the small template, relative to the first beak pixel
 const BEAKS = {
   short: [[0, 0], [1, 0], [0, 1]],
@@ -1326,7 +1341,8 @@ const _set = (g, x, y, ch, only) => { const c = _at(g, x, y); if (c !== null && 
 const _first = (g, ch) => { for (let y = 0; y < g.length; y++) { const x = g[y].indexOf(ch); if (x >= 0) return [x, y]; } return null; };
 const _rowOf = (g, ch, last) => { for (let i = 0; i < g.length; i++) { const y = last ? g.length - 1 - i : i; if (g[y].includes(ch)) return y; } return -1; };
 const _xs = (g, y, ch) => g[y].map((c, i) => (c === ch ? i : -1)).filter((i) => i >= 0);
-const SEX_MODS = {
+// Little pixel changes to a body template: per species (sp.mods, every look) or per sex (SEXES[id].mods)
+const BIRD_MODS = {
   // the cob's bigger black knob above the bill
   knob(g) { const p = _first(g, 'g'); if (p) _set(g, p[0] + 1, p[1] - 1, 'g', '.c'); },
   // the drake's curled black tail feathers
@@ -1351,15 +1367,24 @@ const SEX_MODS = {
   forehead(g) { const y = _rowOf(g, 'E') - 1; if (y < 0) return; const xs = _xs(g, y, 'c'); if (xs.length) g[y][xs[xs.length - 1]] = 'z'; },
   // the coloured base of the bill
   billBase(g) { const y = _rowOf(g, 'b'); if (y >= 0) g[y][_xs(g, y, 'b')[0]] = 'h'; },
+  // a white spot between the eye and the bill (the Goldeneye drake)
+  cheekSpot(g) { const p = _first(g, 'E'); if (p) { _set(g, p[0] + 1, p[1] + 1, 'g', 'c'); _set(g, p[0] + 2, p[1] + 1, 'g', 'c'); } },
+  // coloured flanks, where the wing meets the belly (the Redwing's red)
+  flank(g) {
+    for (const r of g) {
+      const x = r.findIndex((c, i) => c === 'y' && r[i - 1] === 'w');
+      if (x > 0) { r[x] = 'g'; if (r[x + 1] === 'y') r[x + 1] = 'g'; }
+    }
+  },
   // white spots near the wing tips and white tail corners (the cuckoo template)
   nightjarWhite(g, f) {
     const spots = { perch: [[0, 13], [1, 13], [10, 12]], peck: [[0, 13], [1, 13], [10, 12]], fly1: [[0, 6], [0, 8], [8, 2]], fly2: [[0, 6], [0, 8], [7, 11]] }[f] || [];
     for (const [x, y] of spots) _set(g, x, y, 'g', 'ap');
   },
 };
-function applySexMods(rows, mods, frame) {
+function applyBirdMods(rows, mods, frame) {
   const g = rows.map((r) => r.split(''));
-  for (const k of mods) SEX_MODS[k](g, frame);
+  for (const k of mods) BIRD_MODS[k](g, frame);
   return g.map((r) => r.join(''));
 }
 
@@ -1367,11 +1392,17 @@ function applySexMods(rows, mods, frame) {
 // 'f' female, 'e' a male in eclipse plumage, 'j' a youngster (see sexVariant in js/data/sexes.js)
 function birdLook(sp, v) {
   const s = v && typeof SEXES !== 'undefined' ? SEXES[sp.id] : null;
-  if (!s) return { col: sp.col, crest: sp.crest, mods: null };
-  if (v === 'e') return { col: Object.assign({}, sp.col, s.fem, s.eclipse.col), crest: sp.crest, mods: null };
-  if (v === 'j') return { col: Object.assign({}, sp.col, s.juv), crest: sp.crest, mods: null };
-  const fem = v === 'f';
-  return { col: Object.assign({}, sp.col, fem ? s.fem : s.mal), crest: fem && s.fcrest ? s.fcrest : sp.crest, mods: (s.mods && s.mods[v]) || null };
+  const look = { col: sp.col, crest: sp.crest, mods: sp.mods || [] };
+  if (!s) return look;
+  if (v === 'e') look.col = Object.assign({}, sp.col, s.fem, s.eclipse.col);
+  else if (v === 'j') look.col = Object.assign({}, sp.col, s.juv);
+  else {
+    const fem = v === 'f';
+    look.col = Object.assign({}, sp.col, fem ? s.fem : s.mal);
+    if (fem && s.fcrest) look.crest = s.fcrest;
+    if (s.mods && s.mods[v]) look.mods = look.mods.concat(s.mods[v]);
+  }
+  return look;
 }
 
 // Build all frames for one look of a species: {perch, peck, fly1, fly2, hop} plus mirrored *_L
@@ -1387,16 +1418,16 @@ function buildBirdSprites(sp, v) {
     if (sp.tufts && sp.body === 'owl' && (name === 'perch' || name === 'peck')) {
       // ear tufts above the head
       const g = rows.map((r) => r.split(''));
-      let top = g.findIndex((r) => r.includes('c'));
+      const top = g.findIndex((r) => r.includes('c'));
       if (top > 0) {
         const xs = g[top].map((ch, i) => (ch === 'c' ? i : -1)).filter((i) => i >= 0);
         const l = xs[0], r = xs[xs.length - 1];
         g[top - 1][l] = 'c'; g[top - 1][r] = 'c';
         if (top > 1) { g[top - 2][Math.max(0, l - 1)] = 'c'; g[top - 2][Math.min(g[0].length - 1, r + 1)] = 'c'; }
-        rows = g.map((r) => r.join(''));
+        rows = g.map((row) => row.join(''));
       }
     }
-    if (look.mods) rows = applySexMods(rows, look.mods, name);
+    if (look.mods.length) rows = applyBirdMods(rows, look.mods, name);
     const px = Pix.rows(rows, pal).pad(1, 1, 1, 1);
     shadeOutline(px, look.col.o || '#1d1a2b', 0.62);
     out[name] = px;

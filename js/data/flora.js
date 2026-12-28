@@ -26,13 +26,14 @@ const FLORA = {
                 harvest: { mat: 'fluff', n: 2, seasons: [AUTUMN, WINTER] } },
 };
 
-// Structures that players place. site: which nest-site type they provide.
+// Structures that players place. site: which nest-site type they provide; box: a nest box (an old
+// nest stays in it until someone cleans the box out, see oldNestStays in js/sim/rules.js).
 const STRUCTS = {
-  box_small:  { name: 'Nest Box (25 mm)', site: 'box_small' },
-  box_medium: { name: 'Nest Box (28 mm)', site: 'box_medium' },
-  box_large:  { name: 'Nest Box (32 mm)', site: 'box_large' },
-  box_open:   { name: 'Open-fronted Box', site: 'box_open' },
-  owlbox:     { name: 'Owl Box', site: 'owlbox' },
+  box_small:  { name: 'Nest Box (25 mm)', site: 'box_small', box: true },
+  box_medium: { name: 'Nest Box (28 mm)', site: 'box_medium', box: true },
+  box_large:  { name: 'Nest Box (32 mm)', site: 'box_large', box: true },
+  box_open:   { name: 'Open-fronted Box', site: 'box_open', box: true },
+  owlbox:     { name: 'Owl Box', site: 'owlbox', box: true },
   platform:   { name: 'Stork Platform', site: 'platform' },
   bank:       { name: 'Earth Bank', site: 'bank', solid: true },
   brushpile:  { name: 'Brush Pile', site: 'brushpile', deadwood: true, solid: true },

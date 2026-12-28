@@ -1,5 +1,7 @@
-# Nested's build pipeline: builds the game and the online version, then runs every test (tests/).
+# Nested's build pipeline: checks the code with ESLint, builds the game and the online version, then runs every
+# test (tests/).
 #
+#   lint     ESLint over the game, the tests and the online version (npm run lint; rules in eslint.config.mjs)
 #   build    dist/nested.html from the code (and checks that the committed copy is exactly that build), and the
 #            online version (cloud/: its game bundle and the Cloudflare Worker, bundled by wrangler; nothing is
 #            deployed). Both are kept as downloads on the run's page for 30 days.
@@ -32,6 +34,22 @@ env:
   NO_UPDATE_NOTIFIER: '1'
 
 jobs:
+  lint:
+    name: Lint
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install ESLint
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+
   build:
     name: Build
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository

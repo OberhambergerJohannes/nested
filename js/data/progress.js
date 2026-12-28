@@ -8,7 +8,7 @@
 
 const XP = {
   observe: 4, firstSight: 15, clue: 10, blueprint: 20, build: 15, hatch: 10, fledge: 30, newSpecies: 100,
-  quest: 50, landmark: 30, rare: 40, board: 20, gift: 5, badge: 40, heart: 15, pair: 10,
+  quest: 50, landmark: 30, rare: 40, board: 20, gift: 5, badge: 40, heart: 15, pair: 10, clean: 3,
 };
 function xpForLevel(l) { return 60 + 40 * l; } // XP needed to go from level l to l + 1
 const MAX_LEVEL = 15;

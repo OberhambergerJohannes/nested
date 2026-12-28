@@ -50,9 +50,11 @@ const Audio2 = {
   },
 
   // --------------------------------------------------------------- primitives
+  // Where a sound at (x, y) goes: a gain node, with volume and pan by distance to the listener;
+  // null when there is no sound or it is too far away to hear
   _out(x, y) {
-    // spatial: volume & pan by distance to listener
     const c = this.ctx;
+    if (!c) return null;
     const g = c.createGain();
     let v = 1;
     if (x != null) {
@@ -103,7 +105,6 @@ const Audio2 = {
 
   // --------------------------------------------------------------- effects
   sfx(name, x, y) {
-    if (!this.ctx) return;
     const d = this._out(x, y);
     if (!d) return;
     const t = this.ctx.currentTime + 0.01;
@@ -153,7 +154,6 @@ const Audio2 = {
 
   // --------------------------------------------------------------- bird songs
   song(spId, x, y) {
-    if (!this.ctx) return;
     const d = this._out(x, y);
     if (!d) return;
     // a bird singing close by: the music makes room for it
@@ -282,6 +282,24 @@ const Audio2 = {
       case 'starling': { let k = 0; for (let i = 0; i < 10; i++) { const r = R(); if (r < 0.3) this.noise(d, t + k, 0.05, 0.06, 'bandpass', 3000 + R() * 2000, 0, 6); else T(k, 1500 + R() * 4000, 1500 + R() * 4000, 0.1 + R() * 0.15, 0.05); k += 0.14 + R() * 0.1; } break; }
       case 'magpie': for (let i = 0; i < 6; i++) { this.noise(d, t + i * 0.11, 0.07, 0.16, 'bandpass', 1900, 1500, 2.5); this.tone(d, t + i * 0.11, 900, 700, 0.06, 0.04, 'sawtooth'); } break;
       // the females' own calls (js/data/sexes.js: fsong)
+      case 'dunnock': { let k = 0; for (let i = 0; i < 18; i++) { const f = 4300 + R() * 1700; T(k, f, f * (0.85 + R() * 0.3), 0.05, 0.045); k += 0.055 + R() * 0.02; } break; } // a hurried, squeaky warble
+      case 'greenfinch': { for (let i = 0; i < 7; i++) T(i * 0.09, 3300 + (i % 2) * 500, 3100, 0.07, 0.05); T(0.8, 3200, 4200, 0.75, 0.022, 'sawtooth'); this.noise(d, t + 0.8, 0.75, 0.035, 'bandpass', 3600, 4400, 4); break; } // twitters, then the long, wheezing "dzweee"
+      case 'coaltit': for (let i = 0; i < 4; i++) { T(i * 0.28, 7200, 7000, 0.08, 0.045); T(i * 0.28 + 0.11, 5600, 5300, 0.1, 0.045); } break; // a fast, high "tee-chu, tee-chu"
+      case 'mistlethrush': { let k = 0; for (let p = 0; p < 3; p++) { const n = 3 + Math.floor(R() * 2); for (let i = 0; i < n; i++) { const f = 2100 + R() * 1500; T(k, f, f * (0.85 + R() * 0.3), 0.12, 0.08); k += 0.15; } k += 0.4; } break; } // loud, wild phrases with pauses
+      case 'treesparrow': for (let i = 0; i < 4; i++) { const f = 3900 + R() * 500; T(i * 0.18, f, f * 0.8, 0.06, 0.055, 'triangle'); } break; // higher, sharper chirps than a House Sparrow's
+      case 'reedbunting': T(0, 4800, 4400, 0.12, 0.05); T(0.3, 4800, 4400, 0.12, 0.05); T(0.55, 5300, 4700, 0.1, 0.05); for (let i = 0; i < 4; i++) T(0.75 + i * 0.07, 6000, 5200, 0.04, 0.04); break; // short and jerky
+      case 'coot': T(0, 2700, 2000, 0.05, 0.08, 'square'); this.noise(d, t, 0.05, 0.05, 'highpass', 3000, 3000, 1); T(0.4, 2800, 2100, 0.05, 0.07, 'square'); break; // his high, sharp "pix"
+      case 'cootF': this.tone(d, t, 720, 520, 0.16, 0.09, 'square'); this.noise(d, t, 0.16, 0.06, 'bandpass', 900, 700, 2); break; // her croaking "krök"
+      case 'reedling': for (let i = 0; i < 3; i++) T(i * 0.28 + R() * 0.05, 3400, 3200, 0.07, 0.06, 'triangle'); break; // a metallic "ping"
+      case 'oystercatcher': { let k = 0; for (let i = 0; i < 9; i++) { T(k, 3100, 2500, 0.1, 0.08); k += Math.max(0.09, 0.24 - i * 0.02); } break; } // loud piping: "kleep, kleep"
+      case 'wryneck': for (let i = 0; i < 10; i++) T(i * 0.16, 1450 + i * 12, 1250 + i * 12, 0.11, 0.035, 'sawtooth'); break; // a nasal "kyee-kyee-kyee"
+      case 'sparrowhawk': for (let i = 0; i < 8; i++) T(i * 0.1, 2400, 2100, 0.06, 0.07, 'triangle'); break; // a rapid "kek-kek-kek"
+      case 'goldeneye': T(0, 1800, 2600, 0.12, 0.04, 'sawtooth'); this.noise(d, t + 0.14, 0.25, 0.05, 'bandpass', 1400, 1100, 3); break; // the drake's nasal, rattling courtship call
+      case 'goldeneyeF': for (let i = 0; i < 2; i++) { this.tone(d, t + i * 0.3, 540, 440, 0.18, 0.06, 'sawtooth'); this.noise(d, t + i * 0.3, 0.18, 0.05, 'bandpass', 700, 600, 2); } break; // her hoarse "garr, garr"
+      case 'blackwoodpecker': { for (let i = 0; i < 30; i++) this.noise(d, t + i * 0.06, 0.04, 0.5 - i * 0.008, 'bandpass', 450, 0, 3); for (let i = 0; i < 5; i++) T(2.2 + i * 0.22, 1900, 1600, 0.13, 0.07, 'triangle'); break; } // long drumming, then ringing calls
+      case 'peregrine': for (let i = 0; i < 6; i++) T(i * 0.2, 1700, 1400, 0.15, 0.04, 'sawtooth'); break; // a harsh "kek-kek-kek"
+      case 'fieldfare': for (let i = 0; i < 4; i++) this.noise(d, t + i * 0.12, 0.08, 0.08, 'bandpass', 2400, 1800, 3); break; // a chattering "chack-chack"
+      case 'redwing': T(0, 7400, 6800, 0.3, 0.03); break; // the thin "tseep" heard on autumn nights
       case 'cuckooF': for (let i = 0; i < 14; i++) { const f = 1500 - i * 18 + R() * 80; T(i * 0.07, f, f * 0.82, 0.05, 0.07 - i * 0.002, 'sine'); } break; // the bubbling call
       case 'tawnyF': T(0, 1250, 1450, 0.07, 0.09, 'triangle'); T(0.1, 1450, 2050, 0.17, 0.11, 'triangle'); this.noise(d, t + 0.1, 0.17, 0.03, 'bandpass', 1900, 1900, 3); break; // "ke-wick"
       default: T(0, 4000, 3500, 0.1, 0.05);

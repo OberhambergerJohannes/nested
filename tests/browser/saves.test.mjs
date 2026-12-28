@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { ROOT } from '../helpers/sim.mjs';
-import { skipWithoutBrowser, launchBrowser, openGame, fileUrl, until, click, press, inGame, withShot, sleep, titleScreen } from '../helpers/browser.mjs';
+import { skipWithoutBrowser, launchBrowser, openGame, fileUrl, until, click, press, inGame, withShot, titleScreen } from '../helpers/browser.mjs';
 
 const DIR = path.join(ROOT, 'tests/fixtures');
 const FIXTURES = fs.readdirSync(DIR).filter((f) => f.endsWith('.json.gz')).sort();
